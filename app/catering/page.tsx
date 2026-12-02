@@ -103,7 +103,7 @@ export default function Catering() {
         <Field label="About how many guests?" hint="a rough number is fine" type="number" inputMode="numeric" min={1} max={1000}
           value={f.guests} onChange={(e) => set("guests", e.target.value)} error={errors.guests} />
         <OptionGrid label="Who pays for the drinks?" columns={2} value={f.payer} onChange={(v) => set("payer", v)}
-          options={[{ value: "host", label: "The host", sub: "we'll send a package price" }, { value: "guests", label: "Guests", sub: "they buy their own cups" }]} />
+          options={[{ value: "host", label: "The host", sub: "we'll send a package price" }, { value: "guests", label: "Guests", sub: "each guest pays for their own drink" }]} />
         <Field label="Your name" autoComplete="name" value={f.name} onChange={(e) => set("name", e.target.value)} error={errors.name} />
         <Field label="Phone" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} error={errors.phone} />
         <Field as="textarea" label="Anything else?" hint="optional" rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)} />
