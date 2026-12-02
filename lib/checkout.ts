@@ -1,0 +1,54 @@
+import { AREAS } from "./catalog";
+import { bagHasDrinks, unavailableLines } from "./pricing";
+import { areaInRange, deliveryStatus } from "./rules";
+import { slotsFor, upcomingPublicStops } from "./schedule";
+import { SETTINGS } from "./settings";
+import type { BagLine, Fulfilment, Order, Payment, Stop } from "./types";
+
+export interface CheckoutInput { fulfilment: Fulfilment; name: string; phone: string; payment: Payment }
+export interface CheckoutContext { bag: BagLine[]; orders: Order[]; stops: Stop[]; soldOut: string[]; paused: boolean; now: Date }
+
+export const feeFor = (f: Fulfilment) => (f.mode === "delivery" ? SETTINGS.deliveryFee : f.mode === "ship" ? SETTINGS.shipFee : 0);
+
+const PAYMENTS: Record<Fulfilment["mode"], Payment[]> = {
+  pickup: ["at_pickup", "ewallet"],
+  delivery: ["cod", "ewallet"],
+  ship: ["ewallet"],
+};
+export const paymentsFor = (mode: Fulfilment["mode"]) => PAYMENTS[mode];
+
+/** Re-checked at submit: anything may have changed since the page opened. */
+export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): string[] {
+  const { bag, now } = ctx;
+  if (bag.length === 0) return ["Your bag is empty."];
+  const errors: string[] = [];
+  const drinks = bagHasDrinks(bag);
+  const f = input.fulfilment;
+
+  if (unavailableLines(bag, ctx.soldOut).length) errors.push("Some items sold out. Remove them from your bag.");
+  if (ctx.paused && drinks) errors.push("We've paused drink orders for a moment. Try again soon.");
+
+  if (f.mode === "pickup") {
+    const stop = upcomingPublicStops(ctx.stops, now).find((s) => s.id === f.stopId);
+    if (!stop) errors.push("Choose a pickup stop.");
+    else if (drinks) {
+      const slot = slotsFor(stop, now, ctx.orders).find((s) => s.time === f.slot);
+      if (!slot) errors.push("Choose a pickup time.");
+      else if (slot.full) errors.push("That time just filled up. Pick another.");
+    }
+  } else if (f.mode === "delivery") {
+    if (!drinks) errors.push("Delivery is for drink orders. Choose shipping instead.");
+    else {
+      const d = deliveryStatus(ctx.stops, now);
+      if (!d.ok) errors.push(d.reason);
+    }
+    const area = AREAS.find((a) => a.id === f.areaId);
+    if (!area || !areaInRange(area)) errors.push("That area is outside our delivery area.");
+  } else if (drinks) errors.push("Shipping is for shop items only.");
+
+  if (f.mode !== "pickup" && !f.address.trim()) errors.push("Add your address.");
+  if (!input.name.trim()) errors.push("Add your name.");
+  if (input.phone.replace(/\D/g, "").length < 7) errors.push("Add a phone number we can reach.");
+  if (!PAYMENTS[f.mode].includes(input.payment)) errors.push("Choose a payment that fits this order.");
+  return errors;
+}

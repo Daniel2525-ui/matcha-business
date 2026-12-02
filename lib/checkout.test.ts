@@ -1,0 +1,66 @@
+import { expect, test } from "vitest";
+import type { BagLine, Order } from "./types";
+import { feeFor, validateCheckout } from "./checkout";
+import { applyTodayHours, seedStops } from "./schedule";
+import { AREAS } from "./catalog";
+
+const now = new Date(2027, 0, 9, 11, 2);
+const ctx = { bag: [] as BagLine[], orders: [] as Order[], stops: applyTodayHours(seedStops(now), now), soldOut: [] as string[], paused: false, now };
+const today = ctx.stops.find((s) => s.isToday)!;
+const latte: BagLine = { kind: "drink", drinkId: "classic-latte", qty: 1,
+  choice: { temp: "iced", size: "M", milk: "oat", sweetness: 50, toppings: ["cream-foam"] } };
+const powder: BagLine = { kind: "product", productId: "ceremonial-30", qty: 1 };
+const base = { name: "Bea", phone: "0917 123 4567" };
+
+test("valid pickup", () =>
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte] })).toEqual([]));
+test("empty bag", () =>
+  expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, ctx)).toEqual(["Your bag is empty."]));
+test("rejects time already passed", () =>
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:00" } }, { ...ctx, bag: [latte] })).toEqual(["Choose a pickup time."]));
+test("rejects a full slot", () => {
+  const full = Array.from({ length: 4 }, () => ({ status: "new", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }) as Order);
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte], orders: full }))
+    .toEqual(["That time just filled up. Pick another."]);
+});
+test("rejects a private or unknown stop", () =>
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: "office-event", slot: "14:00" } }, { ...ctx, bag: [latte] }))
+    .toEqual(["Choose a pickup stop."]));
+test("paused blocks drinks but not shop-only shipping", () => {
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte], paused: true }))
+    .toContain("We've paused drink orders for a moment. Try again soon.");
+  expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "14 Acacia St." } }, { ...ctx, bag: [powder], paused: true })).toEqual([]);
+});
+test("shop-only pickup needs no slot", () =>
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id } }, { ...ctx, bag: [powder] })).toEqual([]));
+test("sold-out line blocks order", () =>
+  expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [powder], soldOut: ["ceremonial-30"] }))
+    .toEqual(["Some items sold out. Remove them from your bag."]));
+test("delivery: out of range area, wrong payment", () => {
+  const far = AREAS.find((a) => a.km > 5)!;
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "delivery", areaId: far.id, address: "x" } }, { ...ctx, bag: [latte] }))
+    .toEqual(["That area is outside our delivery area.", "Choose a payment that fits this order."]);
+});
+test("delivery after cutoff", () => {
+  const late = new Date(2027, 0, 9, 15, 45); // ctx.stops has today 10:00–16:00; cutoff 15:30
+  const near = AREAS.find((a) => a.km <= 5)!;
+  expect(validateCheckout({ ...base, payment: "cod", fulfilment: { mode: "delivery", areaId: near.id, address: "x" } }, { ...ctx, bag: [latte], now: late }))
+    .toEqual(["Delivery has closed for today."]);
+});
+test("delivery and shipping match the bag", () => {
+  const near = AREAS.find((a) => a.km <= 5)!;
+  expect(validateCheckout({ ...base, payment: "cod", fulfilment: { mode: "delivery", areaId: near.id, address: "x" } }, { ...ctx, bag: [powder] }))
+    .toEqual(["Delivery is for drink orders. Choose shipping instead."]);
+  expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [latte, powder] }))
+    .toEqual(["Shipping is for shop items only."]);
+});
+test("address required", () =>
+  expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "  " } }, { ...ctx, bag: [powder] })).toEqual(["Add your address."]));
+test("contact details", () =>
+  expect(validateCheckout({ name: " ", phone: "123", payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [powder] }))
+    .toEqual(["Add your name.", "Add a phone number we can reach."]));
+test("fees", () => {
+  expect(feeFor({ mode: "delivery", areaId: "a", address: "x" })).toBe(60);
+  expect(feeFor({ mode: "ship", address: "x" })).toBe(120);
+  expect(feeFor({ mode: "pickup", stopId: "t" })).toBe(0);
+});
