@@ -130,7 +130,7 @@ export function ScheduleTab() {
   const [error, setError] = useState("");
   const today = dateKey(now);
   const stops = state.stops.filter((s) => s.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
-  const used = (id: string) => state.orders.some((o) => !isFinished(o) && o.fulfilment.mode === "pickup" && o.fulfilment.stopId === id);
+  const used = (id: string) => state.orders.some((o) => o.status !== "cancelled" && o.fulfilment.mode === "pickup" && o.fulfilment.stopId === id);
 
   const add = () => {
     if (!form.date || form.date < today) return setError("Pick today or a later date.");

@@ -109,7 +109,7 @@ export default function Checkout() {
 
         {activeMode === "delivery" && delivery.ok && <>
           <p className="mt-3 text-xs text-soft">
-            Delivering today until {to12h(formatHM(parseHM(delivery.stop.end) - SETTINGS.deliveryCutoffMin))}, within {SETTINGS.deliveryKm} km of {delivery.stop.place}.
+            Delivering today until {to12h(formatHM(parseHM(delivery.stop.end) - SETTINGS.deliveryCutoffMin))}, within {SETTINGS.deliveryKm} km of today&apos;s stop.
           </p>
           <Field as="select" label="Area" value={areaId} onChange={(e) => setAreaId(e.target.value)}
             error={area && !areaInRange(area) ? "That area is outside our delivery area." : undefined}>
