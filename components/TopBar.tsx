@@ -17,7 +17,7 @@ export function TopBar({ title, back, bag = true, overlay, brand }: { title?: st
       )}
       {back && title && <span className="text-[13px] font-semibold">{title}</span>}
       {bag ? (
-        <Link href="/bag" aria-label={`Bag, ${count} ${count === 1 ? "item" : "items"}`} className="relative -mr-2 grid size-11 place-items-center">
+        <Link href="/bag" aria-label={`Your order, ${count} ${count === 1 ? "item" : "items"}`} className="relative -mr-2 grid size-11 place-items-center">
           <Icon name="bag" />
           {count > 0 && <span className="num absolute right-1 top-1 grid min-w-4 place-items-center rounded-full bg-matcha px-1 text-[10px] font-semibold text-white">{count}</span>}
         </Link>

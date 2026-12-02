@@ -19,7 +19,7 @@ export default function Shop() {
   };
 
   return (
-    <AppShell tabs>
+    <AppShell tabs orderBar>
       <TopBar title="Shop" />
       <ul className="grid grid-cols-2 gap-x-2.5 gap-y-4 px-4">
         {PRODUCTS.map((p) => {

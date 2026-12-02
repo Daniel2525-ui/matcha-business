@@ -28,12 +28,12 @@ function isScheduledTime(stop: Stop, slot?: string) {
 /** Re-checked at submit: anything may have changed since the page opened. */
 export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): string[] {
   const { bag, now } = ctx;
-  if (bag.length === 0) return ["Your bag is empty."];
+  if (bag.length === 0) return ["Your order is empty."];
   const errors: string[] = [];
   const drinks = bagHasDrinks(bag);
   const f = input.fulfilment;
 
-  if (unavailableLines(bag, ctx.soldOut).length) errors.push("Some items sold out. Remove them from your bag.");
+  if (unavailableLines(bag, ctx.soldOut).length) errors.push("Some items sold out. Remove them from your order.");
   if (ctx.paused && drinks) errors.push("We've paused drink orders for a moment. Try again soon.");
 
   if (f.mode === "pickup") {

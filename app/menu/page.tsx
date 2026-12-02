@@ -19,7 +19,7 @@ export default function Menu() {
   const [tab, setTab] = useState<Category>("lattes");
 
   return (
-    <AppShell tabs>
+    <AppShell tabs orderBar>
       <TopBar title="Menu" />
       <div className="px-4">
         {ready && state.paused && (

@@ -44,7 +44,7 @@ export default function Checkout() {
       <AppShell>
         <TopBar back title="Checkout" bag={false} />
         <div className="px-4 py-10 text-center">
-          <p className="font-serif text-xl">Your bag is empty.</p>
+          <p className="font-serif text-xl">Your order is empty.</p>
           <Link href="/menu" className="mt-3 inline-block font-semibold underline underline-offset-[3px]">See the menu</Link>
         </div>
       </AppShell>

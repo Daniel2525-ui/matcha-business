@@ -22,11 +22,11 @@ export default function Bag() {
       bad.length ? <p className="py-3 text-center font-semibold text-amber-ink">Remove sold-out items to check out.</p>
         : <ButtonLink href="/checkout">Checkout</ButtonLink>
     )}>
-      <TopBar back title="Your bag" bag={false} />
+      <TopBar back title="Your order" bag={false} />
       <div className="px-4 pb-4">
         {ready && bag.length === 0 && (
           <div className="py-10 text-center">
-            <p className="font-serif text-xl">Your bag is empty.</p>
+            <p className="font-serif text-xl">Your order is empty.</p>
             <Link href="/menu" className="mt-3 inline-block font-semibold underline underline-offset-[3px]">See the menu</Link>
           </div>
         )}

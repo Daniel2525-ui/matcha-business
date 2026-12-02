@@ -15,7 +15,7 @@ const base = { name: "Bea", phone: "0917 123 4567" };
 test("valid pickup", () =>
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte] })).toEqual([]));
 test("empty bag", () =>
-  expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, ctx)).toEqual(["Your bag is empty."]));
+  expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, ctx)).toEqual(["Your order is empty."]));
 test("rejects a time that isn't on the schedule", () =>
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:07" } }, { ...ctx, bag: [latte] })).toEqual(["Choose a pickup time."]));
 test("says so when the chosen time has just passed", () =>
@@ -37,7 +37,7 @@ test("shop-only pickup needs no slot", () =>
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id } }, { ...ctx, bag: [powder] })).toEqual([]));
 test("sold-out line blocks order", () =>
   expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [powder], soldOut: ["ceremonial-30"] }))
-    .toEqual(["Some items sold out. Remove them from your bag."]));
+    .toEqual(["Some items sold out. Remove them from your order."]));
 test("delivery: out of range area, wrong payment", () => {
   const far = AREAS.find((a) => a.km > 5)!;
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "delivery", areaId: far.id, address: "x" } }, { ...ctx, bag: [latte] }))

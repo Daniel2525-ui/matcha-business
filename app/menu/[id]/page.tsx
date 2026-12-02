@@ -63,7 +63,7 @@ function DrinkForm({ drink, editing, editIndex }: { drink: Drink; editing?: Extr
       <div className="flex items-center gap-3">
         <QtyStepper value={qty} onChange={setQty} />
         <Button onClick={save} disabled={blocked} className="flex-1">
-          {editing ? "Update bag" : "Add to bag"} · <span className="num">{peso(linePrice(line))}</span>
+          {editing ? "Update order" : "Add to order"} · <span className="num">{peso(linePrice(line))}</span>
         </Button>
       </div>
     }>
