@@ -21,3 +21,4 @@ export type Fulfilment =
 export type Payment = "at_pickup" | "cod" | "ewallet";
 export type OrderStatus = "new" | "making" | "packed" | "ready" | "out" | "delivered" | "picked_up" | "shipped" | "cancelled";
 export interface Order { id: number; createdAt: string; lines: BagLine[]; fulfilment: Fulfilment; name: string; phone: string; payment: Payment; subtotal: number; fee: number; total: number; status: OrderStatus }
+export interface CateringRequest { id: string; createdAt: string; date: string; start: string; hours: number; venue: string; guests: number; payer: "guests" | "host"; name: string; phone: string; notes?: string; status: "pending" | "accepted" | "declined" }
