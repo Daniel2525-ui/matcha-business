@@ -2,10 +2,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Icon } from "./Icon";
+import { useDemo } from "@/lib/store";
 
 export function TopBar({ title, back, bag = true, overlay, brand }: { title?: string; back?: boolean; bag?: boolean; overlay?: boolean; brand?: boolean }) {
   const router = useRouter();
-  const count = 0;
+  const { ready, state } = useDemo();
+  const count = ready ? state.bag.reduce((n, l) => n + l.qty, 0) : 0;
   return (
     <header className={`flex items-center justify-between px-4 pb-2.5 pt-3.5 ${overlay ? "absolute inset-x-0 top-0 z-10 text-white" : ""}`}>
       {back ? (
