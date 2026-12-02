@@ -12,3 +12,12 @@ export type BagLine =
   | { kind: "drink"; drinkId: string; choice: DrinkChoice; qty: number }
   | { kind: "product"; productId: string; qty: number };
 export interface Area { id: string; name: string; km: number }
+
+export interface Stop { id: string; date: string; place: string; start: string; end: string; visibility: "public" | "private"; isToday?: boolean; requestId?: string }
+export type Fulfilment =
+  | { mode: "pickup"; stopId: string; slot?: string }
+  | { mode: "delivery"; areaId: string; address: string; note?: string }
+  | { mode: "ship"; address: string };
+export type Payment = "at_pickup" | "cod" | "ewallet";
+export type OrderStatus = "new" | "making" | "packed" | "ready" | "out" | "delivered" | "picked_up" | "shipped" | "cancelled";
+export interface Order { id: number; createdAt: string; lines: BagLine[]; fulfilment: Fulfilment; name: string; phone: string; payment: Payment; subtotal: number; fee: number; total: number; status: OrderStatus }
