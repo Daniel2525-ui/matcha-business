@@ -1,0 +1,143 @@
+"use client";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/Button";
+import { Field } from "@/components/Field";
+import { OptionGrid } from "@/components/OptionGrid";
+import { Tag } from "@/components/Tag";
+import { TopBar } from "@/components/TopBar";
+import { AREAS } from "@/lib/catalog";
+import { feeFor, paymentsFor } from "@/lib/checkout";
+import { dateKey, formatHM, parseHM, to12h, weekday } from "@/lib/dates";
+import { peso } from "@/lib/money";
+import { bagHasDrinks, bagSubtotal } from "@/lib/pricing";
+import { areaInRange, deliveryStatus } from "@/lib/rules";
+import { slotsFor, upcomingPublicStops } from "@/lib/schedule";
+import { SETTINGS } from "@/lib/settings";
+import { useDemo } from "@/lib/store";
+import type { Fulfilment, Payment } from "@/lib/types";
+
+type Mode = Fulfilment["mode"];
+const PAY_LABEL: Record<Payment, string> = { at_pickup: "Pay at pickup", cod: "Cash on delivery", ewallet: "E-wallet" };
+const MODE_LABEL: Record<Mode, string> = { pickup: "Pickup", delivery: "Delivery", ship: "Ship by courier" };
+
+export default function Checkout() {
+  const router = useRouter();
+  const { ready, state, now, placeOrder } = useDemo();
+  const [mode, setMode] = useState<Mode>("pickup");
+  const [stopId, setStopId] = useState<string>();
+  const [slot, setSlot] = useState<string>();
+  const [areaId, setAreaId] = useState("");
+  const [address, setAddress] = useState("");
+  const [note, setNote] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [payment, setPayment] = useState<Payment>("at_pickup");
+  const [errors, setErrors] = useState<string[]>([]);
+
+  if (!ready) return <AppShell><TopBar back title="Checkout" bag={false} /></AppShell>;
+  if (state.bag.length === 0) {
+    return (
+      <AppShell>
+        <TopBar back title="Checkout" bag={false} />
+        <div className="px-4 py-10 text-center">
+          <p className="font-serif text-xl">Your bag is empty.</p>
+          <Link href="/menu" className="mt-3 inline-block font-semibold underline underline-offset-[3px]">See the menu</Link>
+        </div>
+      </AppShell>
+    );
+  }
+
+  const drinks = bagHasDrinks(state.bag);
+  const modes: Mode[] = drinks ? ["pickup", "delivery"] : ["pickup", "ship"];
+  const activeMode: Mode = modes.includes(mode) ? mode : "pickup";
+  const delivery = deliveryStatus(state.stops, now);
+  const stops = upcomingPublicStops(state.stops, now);
+  const stop = stops.find((s) => s.id === stopId) ?? stops[0];
+  const slots = stop && drinks ? slotsFor(stop, now, state.orders) : [];
+  const chosenSlot = slots.find((s) => s.time === slot && !s.full)?.time ?? slots.find((s) => !s.full)?.time;
+  const area = AREAS.find((a) => a.id === areaId);
+  const pays = paymentsFor(activeMode);
+  const pay = pays.includes(payment) ? payment : pays[0];
+
+  const fulfilment: Fulfilment =
+    activeMode === "pickup" ? { mode: "pickup", stopId: stop?.id ?? "", slot: drinks ? chosenSlot : undefined }
+    : activeMode === "delivery" ? { mode: "delivery", areaId, address, note: note || undefined }
+    : { mode: "ship", address };
+  const subtotal = bagSubtotal(state.bag), fee = feeFor(fulfilment);
+
+  const submit = () => {
+    const r = placeOrder({ fulfilment, name, phone, payment: pay });
+    if (r.ok) router.push(`/order/${r.id}`);
+    else setErrors(r.errors);
+  };
+  const stopLabel = (date: string) => (date === dateKey(now) ? "Today" : weekday(date));
+
+  return (
+    <AppShell footer={
+      <>
+        {errors.length > 0 && <ul role="alert" className="mb-2 list-disc pl-5 text-[#9b3b1c]">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
+        <Button onClick={submit}>Place order · <span className="num">{peso(subtotal + fee)}</span></Button>
+      </>
+    }>
+      <TopBar back title="Checkout" bag={false} />
+      <div className="px-4 pb-4">
+        <div role="radiogroup" aria-label="How to get your order" className="grid grid-cols-2 overflow-hidden rounded border border-ink">
+          {modes.map((m) => {
+            const off = m === "delivery" && !delivery.ok;
+            return (
+              <button key={m} role="radio" aria-checked={activeMode === m} disabled={off} onClick={() => setMode(m)}
+                className={`min-h-11 font-semibold ${activeMode === m ? "bg-ink text-white" : off ? "text-[#76735f] line-through" : ""}`}>{MODE_LABEL[m]}</button>
+            );
+          })}
+        </div>
+        {drinks && !delivery.ok && <p className="mt-2 text-xs text-soft">{delivery.reason}</p>}
+
+        {activeMode === "pickup" && (
+          !stop ? <p className="mt-4">No pickup stops this week.</p> : <>
+            <OptionGrid label="Where and when" columns={3} value={stop.id} onChange={(id) => { setStopId(id); setSlot(undefined); }}
+              options={stops.map((s) => ({ value: s.id, label: stopLabel(s.date), sub: s.place }))} />
+            {drinks && (slots.some((s) => !s.full)
+              ? <OptionGrid label="Time" hint={`ready ${SETTINGS.prepMin} min after ordering`} columns={4} value={chosenSlot ?? ""} onChange={setSlot}
+                  options={slots.map((s) => ({ value: s.time, label: to12h(s.time), disabled: s.full }))} />
+              : <p className="mt-4 rounded bg-amber-tint px-3 py-2 text-amber-ink">No more pickup times {stop.date === dateKey(now) ? "today" : "at this stop"}. Pick another day.</p>)}
+            {!drinks && <p className="mt-2 text-xs text-soft">Pick it up any time we&apos;re there: {to12h(stop.start)} – {to12h(stop.end)}.</p>}
+          </>
+        )}
+
+        {activeMode === "delivery" && delivery.ok && <>
+          <p className="mt-3 text-xs text-soft">
+            Delivering today until {to12h(formatHM(parseHM(delivery.stop.end) - SETTINGS.deliveryCutoffMin))}, within {SETTINGS.deliveryKm} km of {delivery.stop.place}.
+          </p>
+          <Field as="select" label="Area" value={areaId} onChange={(e) => setAreaId(e.target.value)}
+            error={area && !areaInRange(area) ? "That area is outside our delivery area." : undefined}>
+            <option value="">Choose your area</option>
+            {AREAS.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.km} km)</option>)}
+          </Field>
+          {area && areaInRange(area) && <div className="mt-1.5"><Tag>In delivery area · {area.km} km</Tag></div>}
+          <Field label="Street address" placeholder="House no., street, unit" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <Field label="Note for the rider" hint="optional" placeholder="Gate code, landmark…" value={note} onChange={(e) => setNote(e.target.value)} />
+        </>}
+
+        {activeMode === "ship" && <>
+          <p className="mt-3 text-xs text-soft">Ships by courier in 2–4 days.</p>
+          <Field label="Shipping address" placeholder="Full address" value={address} onChange={(e) => setAddress(e.target.value)} />
+        </>}
+
+        <Field label={activeMode === "pickup" ? "Name for the order" : "Name"} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+        <Field label="Phone" type="tel" autoComplete="tel" placeholder="In case we need to reach you" value={phone} onChange={(e) => setPhone(e.target.value)} />
+
+        <OptionGrid label="Payment" hint="demo, no charge" columns={pays.length} value={pay} onChange={setPayment}
+          options={pays.map((p) => ({ value: p, label: PAY_LABEL[p] }))} />
+
+        <div className="num mt-4 border-t border-line pt-2">
+          <p className="flex justify-between"><span>Subtotal</span><span>{peso(subtotal)}</span></p>
+          {fee > 0 && <p className="flex justify-between"><span>{activeMode === "ship" ? "Shipping" : "Delivery"}</span><span>{peso(fee)}</span></p>}
+          <p className="flex justify-between font-semibold"><span>Total</span><span>{peso(subtotal + fee)}</span></p>
+        </div>
+      </div>
+    </AppShell>
+  );
+}

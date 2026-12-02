@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { feeFor, validateCheckout, type CheckoutInput } from "./checkout";
 import { formatHM, parseHM } from "./dates";
 import { bagSubtotal, lineKey } from "./pricing";
@@ -44,12 +44,16 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<DemoState>(() => freshState(EPOCH));
   const [ready, setReady] = useState(false);
   const ref = useRef(state);
-  ref.current = state;
+  useLayoutEffect(() => { ref.current = state; }, [state]);
 
   useEffect(() => {
-    setNow(new Date());
-    setState(loadState(read(), new Date()));
+    // Hydrate from localStorage after mount: the server render can't see it.
+    const t = new Date();
+    /* eslint-disable react-hooks/set-state-in-effect */
+    setNow(t);
+    setState(loadState(read(), t));
     setReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
     const onStorage = (e: StorageEvent) => { if (e.key === STORAGE_KEY) setState(loadState(e.newValue, new Date())); };
     window.addEventListener("storage", onStorage);
     // Ticking also rolls the demo to a new day and keeps today's stop open.
