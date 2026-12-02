@@ -88,6 +88,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     placeOrder(input) {
       const s = ref.current, t = new Date();
       const errors = validateCheckout(input, { ...s, now: t });
+      setNow(t); // re-render against the clock the order was checked with
       if (errors.length) return { ok: false, errors };
       const subtotal = bagSubtotal(s.bag), fee = feeFor(input.fulfilment), id = s.nextOrderId;
       update((st) => ({

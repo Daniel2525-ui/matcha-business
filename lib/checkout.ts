@@ -1,4 +1,5 @@
 import { AREAS } from "./catalog";
+import { parseHM } from "./dates";
 import { bagHasDrinks, unavailableLines } from "./pricing";
 import { areaInRange, deliveryStatus } from "./rules";
 import { slotsFor, upcomingPublicStops } from "./schedule";
@@ -17,6 +18,13 @@ const PAYMENTS: Record<Fulfilment["mode"], Payment[]> = {
 };
 export const paymentsFor = (mode: Fulfilment["mode"]) => PAYMENTS[mode];
 
+/** A real slot time for this stop, ignoring how soon it is. */
+function isScheduledTime(stop: Stop, slot?: string) {
+  if (!slot) return false;
+  const m = parseHM(slot), start = parseHM(stop.start);
+  return m >= start && m <= parseHM(stop.end) - SETTINGS.slotMin && (m - start) % SETTINGS.slotMin === 0;
+}
+
 /** Re-checked at submit: anything may have changed since the page opened. */
 export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): string[] {
   const { bag, now } = ctx;
@@ -33,7 +41,7 @@ export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): st
     if (!stop) errors.push("Choose a pickup stop.");
     else if (drinks) {
       const slot = slotsFor(stop, now, ctx.orders).find((s) => s.time === f.slot);
-      if (!slot) errors.push("Choose a pickup time.");
+      if (!slot) errors.push(isScheduledTime(stop, f.slot) ? "That time has passed. Pick another." : "Choose a pickup time.");
       else if (slot.full) errors.push("That time just filled up. Pick another.");
     }
   } else if (f.mode === "delivery") {

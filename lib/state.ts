@@ -19,11 +19,14 @@ export function freshState(now: Date): DemoState {
   };
 }
 
+const isComplete = (s: DemoState) =>
+  [s.bag, s.orders, s.requests, s.stops, s.soldOut].every(Array.isArray) && typeof s.nextOrderId === "number";
+
 /** Anything unreadable, outdated or from another day starts the demo over. */
 export function loadState(raw: string | null, now: Date): DemoState {
   try {
     const s = raw ? (JSON.parse(raw) as DemoState) : null;
-    if (s && s.version === 1 && s.seedDate === dateKey(now)) return { ...s, stops: applyTodayHours(s.stops, now) };
+    if (s && s.version === 1 && s.seedDate === dateKey(now) && isComplete(s)) return { ...s, stops: applyTodayHours(s.stops, now) };
   } catch {}
   return freshState(now);
 }

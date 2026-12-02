@@ -55,15 +55,16 @@ export default function Checkout() {
   const activeMode: Mode = modes.includes(mode) ? mode : "pickup";
   const delivery = deliveryStatus(state.stops, now);
   const stops = upcomingPublicStops(state.stops, now);
-  const stop = stops.find((s) => s.id === stopId) ?? stops[0];
+  // Defaults fill in only until the customer picks; a pick is never swapped silently.
+  const stop = stopId ? stops.find((s) => s.id === stopId) : stops[0];
   const slots = stop && drinks ? slotsFor(stop, now, state.orders) : [];
-  const chosenSlot = slots.find((s) => s.time === slot && !s.full)?.time ?? slots.find((s) => !s.full)?.time;
+  const chosenSlot = slot ?? slots.find((s) => !s.full)?.time;
   const area = AREAS.find((a) => a.id === areaId);
   const pays = paymentsFor(activeMode);
   const pay = pays.includes(payment) ? payment : pays[0];
 
   const fulfilment: Fulfilment =
-    activeMode === "pickup" ? { mode: "pickup", stopId: stop?.id ?? "", slot: drinks ? chosenSlot : undefined }
+    activeMode === "pickup" ? { mode: "pickup", stopId: stopId ?? stop?.id ?? "", slot: drinks ? chosenSlot : undefined }
     : activeMode === "delivery" ? { mode: "delivery", areaId, address, note: note || undefined }
     : { mode: "ship", address };
   const subtotal = bagSubtotal(state.bag), fee = feeFor(fulfilment);
@@ -96,14 +97,14 @@ export default function Checkout() {
         {drinks && !delivery.ok && <p className="mt-2 text-xs text-soft">{delivery.reason}</p>}
 
         {activeMode === "pickup" && (
-          !stop ? <p className="mt-4">No pickup stops this week.</p> : <>
-            <OptionGrid label="Where and when" columns={3} value={stop.id} onChange={(id) => { setStopId(id); setSlot(undefined); }}
+          stops.length === 0 ? <p className="mt-4">No pickup stops this week.</p> : <>
+            <OptionGrid label="Where and when" columns={3} value={stop?.id ?? ""} onChange={(id) => { setStopId(id); setSlot(undefined); }}
               options={stops.map((s) => ({ value: s.id, label: stopLabel(s.date), sub: s.place }))} />
-            {drinks && (slots.some((s) => !s.full)
+            {stop && drinks && (slots.some((s) => !s.full)
               ? <OptionGrid label="Time" hint={`ready ${SETTINGS.prepMin} min after ordering`} columns={4} value={chosenSlot ?? ""} onChange={setSlot}
                   options={slots.map((s) => ({ value: s.time, label: to12h(s.time), disabled: s.full }))} />
               : <p className="mt-4 rounded bg-amber-tint px-3 py-2 text-amber-ink">No more pickup times {stop.date === dateKey(now) ? "today" : "at this stop"}. Pick another day.</p>)}
-            {!drinks && <p className="mt-2 text-xs text-soft">Pick it up any time we&apos;re there: {to12h(stop.start)} – {to12h(stop.end)}.</p>}
+            {stop && !drinks && <p className="mt-2 text-xs text-soft">Pick it up any time we&apos;re there: {to12h(stop.start)} – {to12h(stop.end)}.</p>}
           </>
         )}
 

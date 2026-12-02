@@ -16,8 +16,10 @@ test("valid pickup", () =>
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte] })).toEqual([]));
 test("empty bag", () =>
   expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, ctx)).toEqual(["Your bag is empty."]));
-test("rejects time already passed", () =>
-  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:00" } }, { ...ctx, bag: [latte] })).toEqual(["Choose a pickup time."]));
+test("rejects a time that isn't on the schedule", () =>
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:07" } }, { ...ctx, bag: [latte] })).toEqual(["Choose a pickup time."]));
+test("says so when the chosen time has just passed", () =>
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:15" } }, { ...ctx, bag: [latte] })).toEqual(["That time has passed. Pick another."]));
 test("rejects a full slot", () => {
   const full = Array.from({ length: 4 }, () => ({ status: "new", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }) as Order);
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte], orders: full }))

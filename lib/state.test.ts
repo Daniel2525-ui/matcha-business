@@ -17,3 +17,9 @@ test("keeps same-day data and moves today's hours", () => {
   expect(s.paused).toBe(true);
   expect(s.stops.find((x) => x.isToday)!.start).toBe("17:00");
 });
+test("fresh state when today's data is missing parts", () => {
+  const broken: Record<string, unknown> = { ...freshState(now), paused: true };
+  delete broken.bag;
+  expect(loadState(JSON.stringify(broken), now)).toEqual(freshState(now));
+  expect(loadState(JSON.stringify({ ...freshState(now), orders: null }), now).orders).toEqual([]);
+});
