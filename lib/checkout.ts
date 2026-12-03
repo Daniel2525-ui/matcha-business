@@ -58,7 +58,8 @@ export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): st
   if (!input.name.trim()) errors.push("Add your name.");
   if (input.phone.replace(/\D/g, "").length < 7) errors.push("Add a phone number we can reach.");
   if (!PAYMENTS[f.mode].includes(input.payment)) errors.push("Choose a payment that fits this order.");
-  else if (input.payment === "ewallet" && (input.gcashRef ?? "").replace(/\D/g, "").length !== 13)
-    errors.push("Enter the 13-digit reference number from your GCash payment.");
+  // GCash's format isn't published (usually 13 digits, sometimes letters), so only check it looks like a reference.
+  else if (input.payment === "ewallet" && !/^[a-z0-9]{6,20}$/i.test((input.gcashRef ?? "").replace(/[\s-]/g, "")))
+    errors.push("Enter the reference number from your GCash receipt.");
   return errors;
 }

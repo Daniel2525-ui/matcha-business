@@ -34,7 +34,7 @@ export function GcashPay({ amount, refNo, onRefNo }: { amount: number; refNo: st
         <li>Or send to <b className="num">{SETTINGS.gcashNumber}</b> ({SETTINGS.gcashName}).</li>
         <li>Enter the reference number from your GCash receipt below.</li>
       </ol>
-      <Field label="GCash reference no." hint="13 digits" inputMode="numeric" autoComplete="off" placeholder="0000 000 000000"
+      <Field label="GCash reference no." hint="from your receipt" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="e.g. 1023 456 789012"
         value={refNo} onChange={(e) => onRefNo(e.target.value)} />
     </section>
   );

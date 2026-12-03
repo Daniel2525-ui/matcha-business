@@ -64,10 +64,13 @@ test("fees", () => {
   expect(feeFor({ mode: "ship", address: "x" })).toBe(120);
   expect(feeFor({ mode: "pickup", stopId: "t" })).toBe(0);
 });
-test("GCash needs the 13-digit reference number from the payment", () => {
+test("GCash needs the reference number from the payment, letters allowed", () => {
   const ship = { mode: "ship", address: "x" } as const;
   expect(validateCheckout({ ...base, gcashRef: "", payment: "ewallet", fulfilment: ship }, { ...ctx, bag: [powder] }))
-    .toEqual(["Enter the 13-digit reference number from your GCash payment."]);
+    .toEqual(["Enter the reference number from your GCash receipt."]);
+  expect(validateCheckout({ ...base, gcashRef: "MRCJ 2024 0714", payment: "ewallet", fulfilment: ship }, { ...ctx, bag: [powder] })).toEqual([]);
+  expect(validateCheckout({ ...base, gcashRef: "12-34", payment: "ewallet", fulfilment: ship }, { ...ctx, bag: [powder] }))
+    .toEqual(["Enter the reference number from your GCash receipt."]);
   expect(validateCheckout({ ...base, gcashRef: "1234 567 890123", payment: "ewallet", fulfilment: ship }, { ...ctx, bag: [powder] })).toEqual([]);
   expect(validateCheckout({ ...base, gcashRef: "", payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte] })).toEqual([]);
 });
