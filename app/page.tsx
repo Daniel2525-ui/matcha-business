@@ -60,7 +60,10 @@ export default function Home() {
 
         {upcoming.length > 0 && (
           <section className="mt-4">
-            <h2 className="border-b border-line pb-2 font-semibold">This week</h2>
+            <div className="border-b border-line pb-2">
+              <h2 className="font-semibold">Where to find the stand this week</h2>
+              <p className="text-xs text-soft">Visit us, or order ahead and pick up at any of these.</p>
+            </div>
             <ul>
               {upcoming.map((s) => (
                 <li key={s.id} className="num flex justify-between py-1.5"><span>{weekday(s.date)} · {s.place}</span><span className="text-soft">{to12h(s.start)} – {to12h(s.end)}</span></li>
