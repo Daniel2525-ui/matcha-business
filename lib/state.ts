@@ -6,13 +6,13 @@ import type { BagLine, CateringRequest, Order, Stay } from "./types";
 export const STORAGE_KEY = "matcha-demo";
 
 export interface DemoState {
-  version: 4; seedDate: string; bag: BagLine[]; orders: Order[]; requests: CateringRequest[];
+  version: 5; seedDate: string; bag: BagLine[]; orders: Order[]; requests: CateringRequest[];
   stays: Stay[]; soldOut: string[]; paused: boolean; nextOrderId: number;
 }
 
 export function freshState(now: Date): DemoState {
   return {
-    version: 4, seedDate: dateKey(now), bag: [], orders: [], requests: [],
+    version: 5, seedDate: dateKey(now), bag: [], orders: [], requests: [],
     stays: seedStays(now),
     soldOut: ["coconut-cloud", "mochi"],
     paused: false, nextOrderId: SETTINGS.firstOrderId,
@@ -26,7 +26,7 @@ const isComplete = (s: DemoState) =>
 export function loadState(raw: string | null, now: Date): DemoState {
   try {
     const s = raw ? (JSON.parse(raw) as DemoState) : null;
-    if (s && s.version === 4 && s.seedDate === dateKey(now) && isComplete(s)) return s;
+    if (s && s.version === 5 && s.seedDate === dateKey(now) && isComplete(s)) return s;
   } catch {}
   return freshState(now);
 }

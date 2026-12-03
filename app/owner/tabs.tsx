@@ -126,7 +126,7 @@ export function RequestsTab() {
             <span className="num font-semibold">{weekday(r.date)} {dayMonth(r.date)} · {r.venue}</span>
             <Tag tone={r.status === "pending" ? "warn" : "ok"}>{{ pending: "Request", accepted: "Accepted", declined: "Declined" }[r.status]}</Tag>
           </div>
-          <p className="num text-soft">{to12h(r.start)} for {r.hours} hours · {r.guests} guests · {r.payer === "host" ? "host pays (send a package price)" : "each guest pays for their own drink"}</p>
+          <p className="num text-soft">{to12h(r.start)} – {to12h(r.end)} · {r.guests} guests · {r.payer === "host" ? "host pays (send a package price)" : "each guest pays for their own drink"}</p>
           <p className="num text-soft">{r.name} · {r.phone}</p>
           {r.notes && <p className="text-soft">&ldquo;{r.notes}&rdquo;</p>}
           {r.status === "pending" && (

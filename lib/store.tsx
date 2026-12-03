@@ -1,7 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { feeFor, validateCheckout, type CheckoutInput } from "./checkout";
-import { formatHM, parseHM } from "./dates";
 import { bagSubtotal, lineKey } from "./pricing";
 import { nextStatus, canCancel } from "./rules";
 import { stopsFrom } from "./schedule";
@@ -121,8 +120,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         if (!r || r.status !== "pending") return s;
         const requests = s.requests.map((x) => (x.id === id ? { ...x, status: accept ? "accepted" as const : "declined" as const } : x));
         if (!accept) return { ...s, requests };
-        const end = formatHM(Math.min(parseHM(r.start) + r.hours * 60, 23 * 60 + 59));
-        const stay: Stay = { id: newId(), place: r.venue, from: r.date, to: r.date, days: [0, 1, 2, 3, 4, 5, 6], start: r.start, end, closed: [], visibility: "private", requestId: r.id };
+        const stay: Stay = { id: newId(), place: r.venue, from: r.date, to: r.date, days: [0, 1, 2, 3, 4, 5, 6], start: r.start, end: r.end, closed: [], visibility: "private", requestId: r.id };
         return { ...s, requests, stays: [...s.stays, stay] };
       });
     },

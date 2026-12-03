@@ -5,16 +5,18 @@ import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
 import { OptionGrid } from "@/components/OptionGrid";
 import { TopBar } from "@/components/TopBar";
-import { addDays, dateKey, formatHM, keyToDate, to12h } from "@/lib/dates";
+import { addDays, dateKey, formatHM, keyToDate, parseHM, to12h } from "@/lib/dates";
 import { isCateringDateOpen } from "@/lib/rules";
 import { useDemo } from "@/lib/store";
 
-const START_TIMES = Array.from({ length: 27 }, (_, i) => formatHM(7 * 60 + i * 30)); // 07:00–20:00
+const TIMES = Array.from({ length: 34 }, (_, i) => formatHM(7 * 60 + i * 30)); // 07:00–23:30
+const START_TIMES = TIMES.filter((t) => t <= "20:00");
+const endTimesAfter = (start: string) => TIMES.filter((t) => parseHM(t) >= parseHM(start) + 60); // at least 1 hour
 const DAYS = 42;
 const GUESTS = ["Under 50", "50–100", "100–200", "200+"];
 
-type Form = { date: string; start: string; hours: number; venue: string; guests: string; payer: "guests" | "host"; name: string; phone: string; notes: string };
-const EMPTY: Form = { date: "", start: "14:00", hours: 3, venue: "", guests: "", payer: "guests", name: "", phone: "", notes: "" };
+type Form = { date: string; start: string; end: string; venue: string; guests: string; payer: "guests" | "host"; name: string; phone: string; notes: string };
+const EMPTY: Form = { date: "", start: "14:00", end: "17:00", venue: "", guests: "", payer: "guests", name: "", phone: "", notes: "" };
 
 function check(f: Form): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
@@ -41,7 +43,7 @@ export default function Catering() {
     if (f.date && !isCateringDateOpen(f.date, now, state.stops)) e.date = "That date was just booked. Pick another.";
     setErrors(e);
     if (Object.keys(e).length) return;
-    submitRequest({ date: f.date, start: f.start, hours: f.hours, venue: f.venue.trim(), guests: f.guests, payer: f.payer, name: f.name.trim(), phone: f.phone, notes: f.notes.trim() || undefined });
+    submitRequest({ date: f.date, start: f.start, end: f.end, venue: f.venue.trim(), guests: f.guests, payer: f.payer, name: f.name.trim(), phone: f.phone, notes: f.notes.trim() || undefined });
     setSent(true);
   };
 
@@ -95,11 +97,15 @@ export default function Catering() {
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
-          <Field as="select" label="Start time" value={f.start} onChange={(e) => set("start", e.target.value)}>
+          <Field as="select" label="Start time" value={f.start} onChange={(e) => {
+            const start = e.target.value;
+            set("start", start);
+            if (!endTimesAfter(start).includes(f.end)) set("end", endTimesAfter(start)[Math.min(4, endTimesAfter(start).length - 1)]); // keep the end after the start
+          }}>
             {START_TIMES.map((t) => <option key={t} value={t}>{to12h(t)}</option>)}
           </Field>
-          <Field as="select" label="Hours" value={f.hours} onChange={(e) => set("hours", Number(e.target.value))}>
-            {[2, 3, 4, 5, 6, 7, 8].map((h) => <option key={h} value={h}>{h} hours</option>)}
+          <Field as="select" label="End time" value={f.end} onChange={(e) => set("end", e.target.value)}>
+            {endTimesAfter(f.start).map((t) => <option key={t} value={t}>{to12h(t)}</option>)}
           </Field>
         </div>
         <Field label="Venue" placeholder="Address or venue name" value={f.venue} onChange={(e) => set("venue", e.target.value)} error={errors.venue} />
