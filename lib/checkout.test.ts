@@ -76,3 +76,9 @@ test("GCash needs the 13-digit reference number from the payment", () => {
 test("pickup is for today only", () =>
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: "main@2027-01-10", slot: "11:30" } }, { ...ctx, bag: [latte] }))
     .toEqual(["We only take pickup orders for today."]));
+test("delivery by shared location: near is fine, far is refused, nothing shared asks for it", () => {
+  const go = (extra: object) => validateCheckout({ ...base, payment: "cod", fulfilment: { mode: "delivery", address: "14 Acacia St.", ...extra } }, { ...ctx, bag: [latte] });
+  expect(go({ pin: { lat: 14.6, lng: 121, km: 2.3 } })).toEqual([]);
+  expect(go({ pin: { lat: 14.6, lng: 121, km: 7.9 } })).toEqual(["That area is outside our delivery area."]);
+  expect(go({})).toEqual(["Share your location or pick your area."]);
+});

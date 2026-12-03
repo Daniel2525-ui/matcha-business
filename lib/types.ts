@@ -24,7 +24,7 @@ export interface Stay {
 export interface Stop { id: string; stayId: string; date: string; place: string; address?: string; start: string; end: string; visibility: "public" | "private" }
 export type Fulfilment =
   | { mode: "pickup"; stopId: string; slot?: string }
-  | { mode: "delivery"; areaId: string; address: string; note?: string }
+  | { mode: "delivery"; address: string; note?: string; areaId?: string; pin?: { lat: number; lng: number; km: number } }
   | { mode: "ship"; address: string };
 export type Payment = "at_pickup" | "cod" | "ewallet";
 export type OrderStatus = "new" | "making" | "packed" | "ready" | "out" | "delivered" | "picked_up" | "shipped" | "cancelled";

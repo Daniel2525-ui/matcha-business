@@ -5,6 +5,7 @@ import { Tag } from "@/components/Tag";
 import { AREAS, DRINKS, PRODUCTS, TOPPINGS } from "@/lib/catalog";
 import { dateKey, dayMonth, to12h, weekday } from "@/lib/dates";
 import { lineDetails, lineName } from "@/lib/describe";
+import { mapsLink } from "@/lib/geo";
 import { peso } from "@/lib/money";
 import { ACTION_LABEL, canCancel, isFinished, nextStatus, STATUS_LABEL } from "@/lib/rules";
 import { stayInUse, useDemo } from "@/lib/store";
@@ -29,7 +30,7 @@ function OrderRow({ o, stops }: { o: Order; stops: Stop[] }) {
   const f = o.fulfilment;
   const how = f.mode === "pickup"
     ? (f.slot ? `Pickup ${to12h(f.slot)}` : `Pickup ${stops.find((s) => s.id === f.stopId)?.place ?? ""}`)
-    : f.mode === "delivery" ? `Delivery · ${AREAS.find((a) => a.id === f.areaId)?.name}` : "Ship";
+    : f.mode === "delivery" ? `Delivery · ${f.pin ? `${f.pin.km} km` : AREAS.find((a) => a.id === f.areaId)?.name}` : "Ship";
   const next = nextStatus(o);
   const tone = o.status === "new" ? "warn" : "ok";
   return (
@@ -41,7 +42,7 @@ function OrderRow({ o, stops }: { o: Order; stops: Stop[] }) {
       <ul className="text-soft">
         {o.lines.map((l, i) => <li key={i}>{l.qty > 1 && `${l.qty} × `}{lineName(l)}{l.kind === "drink" && ` — ${lineDetails(l)}`}</li>)}
       </ul>
-      {f.mode !== "pickup" && <p className="text-soft">{f.address}{f.mode === "delivery" && f.note && ` · ${f.note}`}</p>}
+      {f.mode !== "pickup" && <p className="text-soft">{f.address}{f.mode === "delivery" && f.note && ` · ${f.note}`}{f.mode === "delivery" && f.pin && <> · <a href={mapsLink(f.pin)} target="_blank" rel="noreferrer" className="font-semibold text-ink underline underline-offset-[3px]">Open in Maps</a></>}</p>}
       <p className="num text-soft">{o.phone} · {peso(o.total)} · {o.payment === "ewallet" ? `GCash ref. ${o.gcashRef ?? "—"} (check in GCash)` : o.payment === "cod" ? "Cash on delivery" : "Pay at pickup"}</p>
       {(next || canCancel(o)) && (
         <div className="mt-2 flex gap-2">

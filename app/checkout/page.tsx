@@ -19,6 +19,8 @@ import { SETTINGS } from "@/lib/settings";
 import { useDemo } from "@/lib/store";
 import type { Fulfilment, Payment } from "@/lib/types";
 import { GcashPay } from "@/components/GcashPay";
+import { kmBetween } from "@/lib/geo";
+import { Icon } from "@/components/Icon";
 
 type Mode = Fulfilment["mode"];
 const PAY_LABEL: Record<Payment, string> = { at_pickup: "Pay at pickup", cod: "Cash on delivery", ewallet: "GCash" };
@@ -31,6 +33,9 @@ export default function Checkout() {
   const [slot, setSlot] = useState<string>();
   const [asap, setAsap] = useState(true);
   const [areaId, setAreaId] = useState("");
+  const [pin, setPin] = useState<{ lat: number; lng: number; km: number }>();
+  const [locating, setLocating] = useState<"idle" | "busy" | "failed">("idle");
+  const [useArea, setUseArea] = useState(false);
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
   const [name, setName] = useState("");
@@ -70,9 +75,25 @@ export default function Checkout() {
 
   const fulfilment: Fulfilment =
     activeMode === "pickup" ? { mode: "pickup", stopId: stop?.id ?? "", slot: drinks ? chosenSlot : undefined }
-    : activeMode === "delivery" ? { mode: "delivery", areaId, address, note: note || undefined }
+    : activeMode === "delivery" ? { mode: "delivery", address, note: note || undefined, ...(useArea ? { areaId } : { pin }) }
     : { mode: "ship", address };
   const subtotal = bagSubtotal(state.bag), fee = feeFor(fulfilment);
+
+  const locate = () => {
+    if (!navigator.geolocation) { setLocating("failed"); setUseArea(true); return; }
+    setLocating("busy");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        const me = { lat: coords.latitude, lng: coords.longitude };
+        // shortcut: the demo puts the stand about 2 km from the customer; the real app uses the stand's own map pin.
+        const stand = { lat: me.lat + 0.018, lng: me.lng };
+        setPin({ ...me, km: Math.round(kmBetween(me, stand) * 10) / 10 });
+        setLocating("idle");
+      },
+      () => { setLocating("failed"); setUseArea(true); },
+      { enableHighAccuracy: true, timeout: 10_000 },
+    );
+  };
 
   const submit = () => {
     let f = fulfilment;
@@ -141,14 +162,36 @@ export default function Checkout() {
           <p className="mt-3 text-xs text-soft">
             Delivering today until {to12h(formatHM(parseHM(delivery.stop.end) - SETTINGS.deliveryCutoffMin))}, within {SETTINGS.deliveryKm} km of today&apos;s stop.
           </p>
-          <Field as="select" label="Area" value={areaId} onChange={(e) => setAreaId(e.target.value)}
-            error={area && !areaInRange(area) ? "That area is outside our delivery area." : undefined}>
-            <option value="">Choose your area</option>
-            {AREAS.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.km} km)</option>)}
-          </Field>
-          {area && areaInRange(area) && <div className="mt-1.5"><Tag>In delivery area · {area.km} km</Tag></div>}
-          <Field label="Street address" placeholder="House no., street, unit" value={address} onChange={(e) => setAddress(e.target.value)} />
-          <Field label="Note for the rider" hint="optional" placeholder="Gate code, landmark…" value={note} onChange={(e) => setNote(e.target.value)} />
+          <fieldset className="mt-4">
+            <legend className="mb-1.5 text-xs font-semibold">Deliver to</legend>
+            {!useArea && (pin ? (
+              <p className="flex items-center justify-between gap-2">
+                {pin.km <= SETTINGS.deliveryKm
+                  ? <Tag>Found you · {pin.km} km away</Tag>
+                  : <span className="text-[#9b3b1c]">You&apos;re {pin.km} km away. We deliver within {SETTINGS.deliveryKm} km.</span>}
+                <button type="button" onClick={locate} className="min-h-11 flex-none text-xs font-semibold underline underline-offset-[3px]">Wrong spot? Try again</button>
+              </p>
+            ) : (
+              <button type="button" onClick={locate} disabled={locating === "busy"}
+                className="flex min-h-11 w-full items-center justify-center gap-2 rounded border border-ink font-semibold">
+                <Icon name="pin" className="size-5" />{locating === "busy" ? "Finding you…" : "Use my current location"}
+              </button>
+            ))}
+            {locating === "failed" && <p className="mt-1 text-xs text-soft">We couldn&apos;t get your location. Pick your area instead.</p>}
+            {useArea ? <>
+              <Field as="select" label="Area" value={areaId} onChange={(e) => setAreaId(e.target.value)}
+                error={area && !areaInRange(area) ? "That area is outside our delivery area." : undefined}>
+                <option value="">Choose your area</option>
+                {AREAS.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.km} km)</option>)}
+              </Field>
+              {area && areaInRange(area) && <div className="mt-1.5"><Tag>In delivery area · {area.km} km</Tag></div>}
+              <button type="button" onClick={() => { setUseArea(false); setLocating("idle"); }} className="mt-1 min-h-11 text-xs font-semibold underline underline-offset-[3px]">Use my location instead</button>
+            </> : (
+              <button type="button" onClick={() => setUseArea(true)} className="mt-1 min-h-11 text-xs font-semibold underline underline-offset-[3px]">Or pick your area</button>
+            )}
+          </fieldset>
+          <Field label="House no., street, unit" placeholder="14 Acacia St., Unit 3" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <Field label="Landmark for the rider" hint="optional" placeholder="Blue gate beside the sari-sari store" value={note} onChange={(e) => setNote(e.target.value)} />
         </>}
 
         {activeMode === "ship" && <>
