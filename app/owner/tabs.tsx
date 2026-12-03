@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Field } from "@/components/Field";
 import { Tag } from "@/components/Tag";
-import { AREAS, DRINKS, PRODUCTS, TOPPINGS } from "@/lib/catalog";
+import { DRINKS, PRODUCTS, TOPPINGS } from "@/lib/catalog";
 import { dateKey, dayMonth, to12h, weekday } from "@/lib/dates";
 import { lineDetails, lineName } from "@/lib/describe";
 import { mapsLink } from "@/lib/geo";
@@ -30,7 +30,7 @@ function OrderRow({ o, stops }: { o: Order; stops: Stop[] }) {
   const f = o.fulfilment;
   const how = f.mode === "pickup"
     ? (f.slot ? `Pickup ${to12h(f.slot)}` : `Pickup ${stops.find((s) => s.id === f.stopId)?.place ?? ""}`)
-    : f.mode === "delivery" ? `Delivery · ${f.pin ? `${f.pin.km} km` : AREAS.find((a) => a.id === f.areaId)?.name}` : "Ship";
+    : f.mode === "delivery" ? `Delivery · ${f.barangay}${f.pin ? ` · ${f.pin.km} km` : ""}` : "Ship";
   const next = nextStatus(o);
   const tone = o.status === "new" ? "warn" : "ok";
   return (

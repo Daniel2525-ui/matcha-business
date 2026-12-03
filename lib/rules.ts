@@ -2,7 +2,7 @@ import { addDays, dateKey, nowMinutes, parseHM, to12h } from "./dates";
 import { bagHasDrinks } from "./pricing";
 import { todayStop } from "./schedule";
 import { SETTINGS } from "./settings";
-import type { Area, Order, OrderStatus, Stop } from "./types";
+import type { Order, OrderStatus, Stop } from "./types";
 
 export function deliveryStatus(stops: Stop[], now: Date): { ok: true; stop: Stop } | { ok: false; reason: string } {
   const stop = todayStop(stops, now);
@@ -13,7 +13,6 @@ export function deliveryStatus(stops: Stop[], now: Date): { ok: true; stop: Stop
   return { ok: true, stop };
 }
 
-export const areaInRange = (area: Area) => area.km <= SETTINGS.deliveryKm;
 
 export function isCateringDateOpen(date: string, now: Date, stops: Stop[]): boolean {
   if (date < addDays(dateKey(now), SETTINGS.cateringNoticeDays)) return false;

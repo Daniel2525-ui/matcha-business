@@ -1,4 +1,3 @@
-import { AREAS } from "./catalog";
 import { parseHM } from "./dates";
 import { bagHasDrinks, unavailableLines } from "./pricing";
 import { deliveryStatus } from "./rules";
@@ -50,9 +49,9 @@ export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): st
       const d = deliveryStatus(ctx.stops, now);
       if (!d.ok) errors.push(d.reason);
     }
-    const km = f.pin ? f.pin.km : AREAS.find((a) => a.id === f.areaId)?.km;
-    if (km === undefined) errors.push("Share your location or pick your area.");
-    else if (km > SETTINGS.deliveryKm) errors.push("That area is outside our delivery area.");
+    if (!f.pin) errors.push("Set your delivery spot on the map.");
+    else if (f.pin.km > SETTINGS.deliveryKm) errors.push("That spot is outside our delivery area.");
+    if (!f.barangay.trim()) errors.push("Add your barangay.");
   } else if (drinks) errors.push("Shipping is for shop items only.");
 
   if (f.mode !== "pickup" && !f.address.trim()) errors.push("Add your address.");

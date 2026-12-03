@@ -2,13 +2,14 @@ import { expect, test } from "vitest";
 import type { BagLine, Order } from "./types";
 import { feeFor, validateCheckout } from "./checkout";
 import { seedStays, stopsFrom } from "./schedule";
-import { AREAS } from "./catalog";
 
 const now = new Date(2027, 0, 9, 11, 2);
 const ctx = { bag: [] as BagLine[], orders: [] as Order[], stops: stopsFrom(seedStays(now), now), soldOut: [] as string[], paused: false, now };
 const today = ctx.stops.find((s) => s.date === "2027-01-09")!;
 const latte: BagLine = { kind: "drink", drinkId: "classic-latte", qty: 1,
   choice: { temp: "iced", size: "M", milk: "oat", sweetness: 50, toppings: ["cream-foam"] } };
+const near = { lat: 8.96, lng: 125.543, km: 1.4 }, far = { lat: 9.02, lng: 125.543, km: 8.1 };
+const deliver = (pin?: object) => ({ mode: "delivery" as const, address: "Blk 5 Lot 3", barangay: "Libertad", pin: pin as typeof near });
 const powder: BagLine = { kind: "product", productId: "ceremonial-30", qty: 1 };
 const base = { name: "Bea", phone: "0917 123 4567" , gcashRef: "1234567890123" };
 
@@ -38,20 +39,17 @@ test("shop-only pickup needs no slot", () =>
 test("sold-out line blocks order", () =>
   expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [powder], soldOut: ["ceremonial-30"] }))
     .toEqual(["Some items sold out. Remove them from your order."]));
-test("delivery: out of range area, wrong payment", () => {
-  const far = AREAS.find((a) => a.km > 5)!;
-  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "delivery", areaId: far.id, address: "x" } }, { ...ctx, bag: [latte] }))
-    .toEqual(["That area is outside our delivery area.", "Choose a payment that fits this order."]);
+test("delivery: out of range spot, wrong payment", () => {
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: deliver(far) }, { ...ctx, bag: [latte] }))
+    .toEqual(["That spot is outside our delivery area.", "Choose a payment that fits this order."]);
 });
 test("delivery after cutoff", () => {
   const late = new Date(2027, 0, 9, 15, 45); // ctx.stops has today 10:00–16:00; cutoff 15:30
-  const near = AREAS.find((a) => a.km <= 5)!;
-  expect(validateCheckout({ ...base, payment: "cod", fulfilment: { mode: "delivery", areaId: near.id, address: "x" } }, { ...ctx, bag: [latte], now: late }))
+  expect(validateCheckout({ ...base, payment: "cod", fulfilment: deliver(near) }, { ...ctx, bag: [latte], now: late }))
     .toEqual(["Delivery has closed for today."]);
 });
 test("delivery and shipping match the bag", () => {
-  const near = AREAS.find((a) => a.km <= 5)!;
-  expect(validateCheckout({ ...base, payment: "cod", fulfilment: { mode: "delivery", areaId: near.id, address: "x" } }, { ...ctx, bag: [powder] }))
+  expect(validateCheckout({ ...base, payment: "cod", fulfilment: deliver(near) }, { ...ctx, bag: [powder] }))
     .toEqual(["Delivery is for drink orders. Choose shipping instead."]);
   expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [latte, powder] }))
     .toEqual(["Shipping is for shop items only."]);
@@ -62,7 +60,7 @@ test("contact details", () =>
   expect(validateCheckout({ name: " ", phone: "123", gcashRef: "1234567890123", payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [powder] }))
     .toEqual(["Add your name.", "Add a phone number we can reach."]));
 test("fees", () => {
-  expect(feeFor({ mode: "delivery", areaId: "a", address: "x" })).toBe(60);
+  expect(feeFor(deliver(near))).toBe(60);
   expect(feeFor({ mode: "ship", address: "x" })).toBe(120);
   expect(feeFor({ mode: "pickup", stopId: "t" })).toBe(0);
 });
@@ -76,9 +74,10 @@ test("GCash needs the 13-digit reference number from the payment", () => {
 test("pickup is for today only", () =>
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: "main@2027-01-10", slot: "11:30" } }, { ...ctx, bag: [latte] }))
     .toEqual(["We only take pickup orders for today."]));
-test("delivery by shared location: near is fine, far is refused, nothing shared asks for it", () => {
-  const go = (extra: object) => validateCheckout({ ...base, payment: "cod", fulfilment: { mode: "delivery", address: "14 Acacia St.", ...extra } }, { ...ctx, bag: [latte] });
-  expect(go({ pin: { lat: 14.6, lng: 121, km: 2.3 } })).toEqual([]);
-  expect(go({ pin: { lat: 14.6, lng: 121, km: 7.9 } })).toEqual(["That area is outside our delivery area."]);
-  expect(go({})).toEqual(["Share your location or pick your area."]);
+test("delivery by map pin: near is fine, far is refused, no pin or barangay asks for it", () => {
+  const go = (f: object) => validateCheckout({ ...base, payment: "cod", fulfilment: { ...deliver(near), ...f } }, { ...ctx, bag: [latte] });
+  expect(go({})).toEqual([]);
+  expect(go({ pin: far })).toEqual(["That spot is outside our delivery area."]);
+  expect(go({ pin: undefined })).toEqual(["Set your delivery spot on the map."]);
+  expect(go({ barangay: " " })).toEqual(["Add your barangay."]);
 });

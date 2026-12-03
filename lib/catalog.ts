@@ -1,4 +1,4 @@
-import type { Area, Drink, DrinkChoice, Milk, Product, Size, Sweetness, Topping } from "./types";
+import type { Drink, DrinkChoice, Milk, Product, Size, Sweetness, Topping } from "./types";
 
 const img = (id: string) => `https://images.unsplash.com/photo-${id}?w=800&q=70&auto=format&fit=crop`;
 
@@ -26,16 +26,14 @@ export const PRODUCTS: Product[] = [
 ];
 
 // Demo stand-in for maps: distance from today's stop.
-export const AREAS: Area[] = [
-  // Butuan City barangays; distances from downtown are rough placeholders.
-  { id: "obrero", name: "Obrero", km: 1 },
-  { id: "golden-ribbon", name: "Golden Ribbon", km: 1.5 },
-  { id: "doongan", name: "Doongan", km: 3 },
-  { id: "libertad", name: "Libertad", km: 3.5 },
-  { id: "villa-kananga", name: "Villa Kananga", km: 4 },
-  { id: "baan", name: "Baan", km: 4.5 },
-  { id: "ampayon", name: "Ampayon", km: 7 },
-  { id: "bancasi", name: "Bancasi", km: 9 },
+// Suggestions while typing; any barangay name is accepted. Check against the PSA list of all 86 before launch.
+export const BARANGAYS = [
+  "Agao Poblacion", "Ambago", "Ampayon", "Baan KM 3", "Baan Riverside Poblacion", "Bading Poblacion", "Bancasi",
+  "Buhangin Poblacion", "Dagohoy Poblacion", "Diego Silang Poblacion", "Doongan", "Golden Ribbon Poblacion",
+  "Holy Redeemer Poblacion", "Humabon Poblacion", "Imadejas Poblacion", "J.P. Rizal", "Langihan Poblacion",
+  "Lapu-Lapu Poblacion", "Leon Kilat Poblacion", "Libertad", "Limaha Poblacion", "Mahogany Poblacion",
+  "New Society Village Poblacion", "Obrero Poblacion", "Port Poyohon Poblacion", "Rajah Soliman Poblacion",
+  "San Ignacio Poblacion", "Sikatuna Poblacion", "Silongan Poblacion", "Tandang Sora", "Urduja Poblacion", "Villa Kananga",
 ];
 
 export const SIZE_PRICE: Record<Size, number> = { S: 0, M: 20, L: 40 };

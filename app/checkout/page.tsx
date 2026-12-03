@@ -8,21 +8,31 @@ import { Field } from "@/components/Field";
 import { OptionGrid } from "@/components/OptionGrid";
 import { Tag } from "@/components/Tag";
 import { TopBar } from "@/components/TopBar";
-import { AREAS } from "@/lib/catalog";
+import { BARANGAYS } from "@/lib/catalog";
 import { feeFor, paymentsFor } from "@/lib/checkout";
 import { dateKey, formatHM, parseHM, to12h, weekday } from "@/lib/dates";
 import { peso } from "@/lib/money";
 import { bagHasDrinks, bagSubtotal } from "@/lib/pricing";
-import { areaInRange, deliveryStatus } from "@/lib/rules";
+import { deliveryStatus } from "@/lib/rules";
 import { slotsFor, upcomingPublicStops } from "@/lib/schedule";
 import { SETTINGS } from "@/lib/settings";
 import { useDemo } from "@/lib/store";
 import type { Fulfilment, Payment } from "@/lib/types";
 import { GcashPay } from "@/components/GcashPay";
-import { deliveryKm } from "@/lib/geo";
+import { kmBetween, type Point } from "@/lib/geo";
+import { PinMap } from "@/components/PinMap";
 import { Icon } from "@/components/Icon";
 
 type Mode = Fulfilment["mode"];
+type SavedAddress = Point & { barangay: string; street: string; note?: string };
+const SAVED_KEY = "matcha-address"; // kept apart from the demo data so it survives the daily reset, like a saved address in Grab
+
+function readSaved(): SavedAddress | undefined {
+  try {
+    const a = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "null");
+    return a && typeof a.lat === "number" && typeof a.lng === "number" && typeof a.barangay === "string" ? a : undefined;
+  } catch { return undefined; }
+}
 const PAY_LABEL: Record<Payment, string> = { at_pickup: "Pay at pickup", cod: "Cash on delivery", ewallet: "GCash" };
 const MODE_LABEL: Record<Mode, string> = { pickup: "Pickup", delivery: "Delivery", ship: "Ship by courier" };
 
@@ -32,12 +42,16 @@ export default function Checkout() {
   const [mode, setMode] = useState<Mode>("pickup");
   const [slot, setSlot] = useState<string>();
   const [asap, setAsap] = useState(true);
-  const [areaId, setAreaId] = useState("");
-  const [pin, setPin] = useState<{ lat: number; lng: number; km: number }>();
-  const [locating, setLocating] = useState<"idle" | "busy" | "failed">("idle");
-  const [useArea, setUseArea] = useState(false);
+  const [saved] = useState(readSaved);
+  const [editing, setEditing] = useState(() => !readSaved());
+  const [spot, setSpot] = useState<Point | undefined>(() => { const a = readSaved(); return a && { lat: a.lat, lng: a.lng }; });
+  const [center, setCenter] = useState<Point>();
+  const [barangay, setBarangay] = useState(() => readSaved()?.barangay ?? "");
+  const [street, setStreet] = useState(() => readSaved()?.street ?? "");
+  const [locating, setLocating] = useState(false);
+  const [locNote, setLocNote] = useState("");
   const [address, setAddress] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(() => readSaved()?.note ?? "");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [payment, setPayment] = useState<Payment>("at_pickup");
@@ -69,27 +83,30 @@ export default function Checkout() {
   const firstFree = slots.find((s) => !s.full)?.time;
   const useAsap = asap;
   const chosenSlot = useAsap ? firstFree : slot ?? firstFree;
-  const area = AREAS.find((a) => a.id === areaId);
+  const stand: Point = delivery.ok && delivery.stop.lat !== undefined && delivery.stop.lng !== undefined
+    ? { lat: delivery.stop.lat, lng: delivery.stop.lng } : SETTINGS.cityCenter;
+  const km = spot ? Math.round(kmBetween(spot, stand) * 10) / 10 : undefined;
   const pays = paymentsFor(activeMode);
   const pay = pays.includes(payment) ? payment : pays[0];
 
   const fulfilment: Fulfilment =
     activeMode === "pickup" ? { mode: "pickup", stopId: stop?.id ?? "", slot: drinks ? chosenSlot : undefined }
-    : activeMode === "delivery" ? { mode: "delivery", address, note: note || undefined, ...(useArea ? { areaId } : { pin }) }
+    : activeMode === "delivery" ? { mode: "delivery", address: street, barangay, note: note || undefined, pin: spot && km !== undefined ? { ...spot, km } : undefined }
     : { mode: "ship", address };
   const subtotal = bagSubtotal(state.bag), fee = feeFor(fulfilment);
 
   const locate = () => {
-    if (!navigator.geolocation) { setLocating("failed"); setUseArea(true); return; }
-    setLocating("busy");
+    const failed = () => { setLocating(false); setLocNote("We couldn't get your location. Drag the map to your spot instead."); };
+    if (!navigator.geolocation) return failed();
+    setLocating(true); setLocNote("");
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        setLocating(false);
         const me = { lat: coords.latitude, lng: coords.longitude };
-        const s = delivery.ok ? delivery.stop : undefined;
-        setPin({ ...me, km: deliveryKm(me, s?.lat !== undefined && s.lng !== undefined ? { lat: s.lat, lng: s.lng } : undefined) });
-        setLocating("idle");
+        if (kmBetween(me, stand) > 50) return setLocNote("You seem to be outside Butuan. Drag the map to your spot.");
+        setCenter(me); setSpot(me);
       },
-      () => { setLocating("failed"); setUseArea(true); },
+      failed,
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   };
@@ -99,6 +116,9 @@ export default function Checkout() {
     // "As soon as possible" means the earliest slot at the moment of ordering, not when the page last ticked.
     if (f.mode === "pickup" && drinks && useAsap && stop) f = { ...f, slot: slotsFor(stop, new Date(), state.orders).find((s) => !s.full)?.time };
     const r = placeOrder({ fulfilment: f, name, phone, payment: pay, gcashRef: pay === "ewallet" ? gcashRef.trim() : undefined });
+    if (r.ok && f.mode === "delivery" && spot) {
+      try { localStorage.setItem(SAVED_KEY, JSON.stringify({ ...spot, barangay: barangay.trim(), street: street.trim(), note: note.trim() || undefined })); } catch {}
+    }
     if (r.ok) router.push(`/order/${r.id}`);
     else setErrors(r.errors);
   };
@@ -161,36 +181,35 @@ export default function Checkout() {
           <p className="mt-3 text-xs text-soft">
             Delivering today until {to12h(formatHM(parseHM(delivery.stop.end) - SETTINGS.deliveryCutoffMin))}, within {SETTINGS.deliveryKm} km of today&apos;s stop.
           </p>
-          <fieldset className="mt-4">
-            <legend className="mb-1.5 text-xs font-semibold">Deliver to</legend>
-            {!useArea && (pin ? (
-              <p className="flex items-center justify-between gap-2">
-                {pin.km <= SETTINGS.deliveryKm
-                  ? <Tag>Found you · {pin.km} km away</Tag>
-                  : <span className="text-[#9b3b1c]">You&apos;re {pin.km} km away. We deliver within {SETTINGS.deliveryKm} km.</span>}
-                <button type="button" onClick={locate} className="min-h-11 flex-none text-xs font-semibold underline underline-offset-[3px]">Wrong spot? Try again</button>
-              </p>
-            ) : (
-              <button type="button" onClick={locate} disabled={locating === "busy"}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded border border-ink font-semibold">
-                <Icon name="pin" className="size-5" />{locating === "busy" ? "Finding you…" : "Use my current location"}
+          {saved && !editing ? (
+            <div className="mt-4 rounded border border-line bg-paper-2 p-3">
+              <p className="flex justify-between text-xs font-semibold">Deliver to
+                <button type="button" onClick={() => setEditing(true)} className="font-semibold underline underline-offset-[3px]">Change</button></p>
+              <p><b>{street}</b>, {barangay}</p>
+              {note && <p className="text-soft">Landmark: {note}</p>}
+              {km !== undefined && (km <= SETTINGS.deliveryKm
+                ? <p className="num text-soft">{km} km from today&apos;s stand</p>
+                : <p className="num text-[#9b3b1c]">{km} km away. Today we deliver within {SETTINGS.deliveryKm} km.</p>)}
+            </div>
+          ) : <>
+            <div className="mt-4 flex items-center justify-between">
+              <span className="text-xs font-semibold">Pin your delivery spot</span>
+              <button type="button" onClick={locate} disabled={locating} className="flex min-h-11 items-center gap-1 text-xs font-semibold underline underline-offset-[3px]">
+                <Icon name="pin" className="size-4" />{locating ? "Finding you…" : "Use my location"}
               </button>
-            ))}
-            {locating === "failed" && <p className="mt-1 text-xs text-soft">We couldn&apos;t get your location. Pick your area instead.</p>}
-            {useArea ? <>
-              <Field as="select" label="Area" value={areaId} onChange={(e) => setAreaId(e.target.value)}
-                error={area && !areaInRange(area) ? "That area is outside our delivery area." : undefined}>
-                <option value="">Choose your area</option>
-                {AREAS.map((a) => <option key={a.id} value={a.id}>{a.name} ({a.km} km)</option>)}
-              </Field>
-              {area && areaInRange(area) && <div className="mt-1.5"><Tag>In delivery area · {area.km} km</Tag></div>}
-              <button type="button" onClick={() => { setUseArea(false); setLocating("idle"); }} className="mt-1 min-h-11 text-xs font-semibold underline underline-offset-[3px]">Use my location instead</button>
-            </> : (
-              <button type="button" onClick={() => setUseArea(true)} className="mt-1 min-h-11 text-xs font-semibold underline underline-offset-[3px]">Or pick your area</button>
-            )}
-          </fieldset>
-          <Field label="House no., street, unit" placeholder="Blk 5 Lot 3, Purok 2" value={address} onChange={(e) => setAddress(e.target.value)} />
-          <Field label="Landmark for the rider" hint="optional" placeholder="Blue gate beside the sari-sari store" value={note} onChange={(e) => setNote(e.target.value)} />
+            </div>
+            <PinMap center={center ?? spot ?? stand} onMove={setSpot} />
+            <p className="mt-1.5 text-xs">
+              {km === undefined ? <span className="text-soft">Drag the map so the pin sits on your house.</span>
+                : km <= SETTINGS.deliveryKm ? <Tag>{km} km from the stand · we deliver here</Tag>
+                : <span className="text-[#9b3b1c]">That spot is {km} km away. We deliver within {SETTINGS.deliveryKm} km.</span>}
+            </p>
+            {locNote && <p className="mt-1 text-xs text-soft">{locNote}</p>}
+            <Field label="Barangay" list="barangays" autoComplete="off" placeholder="Start typing, e.g. Libertad" value={barangay} onChange={(e) => setBarangay(e.target.value)} />
+            <datalist id="barangays">{BARANGAYS.map((b) => <option key={b} value={b} />)}</datalist>
+            <Field label="House no., street, purok" placeholder="Blk 5 Lot 3, Purok 2" value={street} onChange={(e) => setStreet(e.target.value)} />
+            <Field label="Landmark for the rider" hint="optional" placeholder="Blue gate beside the sari-sari store" value={note} onChange={(e) => setNote(e.target.value)} />
+          </>}
         </>}
 
         {activeMode === "ship" && <>

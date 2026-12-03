@@ -11,7 +11,6 @@ export interface DrinkChoice { temp: Temp; size: Size; milk?: Milk; sweetness: S
 export type BagLine =
   | { kind: "drink"; drinkId: string; choice: DrinkChoice; qty: number }
   | { kind: "product"; productId: string; qty: number };
-export interface Area { id: string; name: string; km: number }
 
 /** Where the stand is for a stretch of days (one day or a whole month). */
 export interface Stay {
@@ -25,7 +24,7 @@ export interface Stay {
 export interface Stop { id: string; stayId: string; date: string; place: string; address?: string; lat?: number; lng?: number; start: string; end: string; visibility: "public" | "private" }
 export type Fulfilment =
   | { mode: "pickup"; stopId: string; slot?: string }
-  | { mode: "delivery"; address: string; note?: string; areaId?: string; pin?: { lat: number; lng: number; km: number } }
+  | { mode: "delivery"; address: string; barangay: string; note?: string; pin?: { lat: number; lng: number; km: number } }
   | { mode: "ship"; address: string };
 export type Payment = "at_pickup" | "cod" | "ewallet";
 export type OrderStatus = "new" | "making" | "packed" | "ready" | "out" | "delivered" | "picked_up" | "shipped" | "cancelled";
