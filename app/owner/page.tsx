@@ -23,6 +23,7 @@ export default function Owner() {
         <h1 className="num font-semibold">Today{stop && ` · ${stop.place}`} · {todayCount} {todayCount === 1 ? "order" : "orders"}</h1>
         <span className="text-soft">Owner</span>
       </header>
+      <p className="px-4 pb-2 text-xs text-soft">Demo · anyone with this link can see these orders</p>
       <div role="tablist" className="mx-4 flex gap-4 border-b border-line">
         {TABS.map((t) => (
           <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}

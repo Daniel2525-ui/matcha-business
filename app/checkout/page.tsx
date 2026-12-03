@@ -238,6 +238,7 @@ export default function Checkout() {
           <Field label="Shipping address" placeholder="Full address" value={address} onChange={(e) => setAddress(e.target.value)} />
         </>}
 
+        <p className="mt-4 text-xs text-soft">This is a demo. Please use a made-up name and number.</p>
         <Field label={activeMode === "pickup" ? "Name for the order" : "Name"} autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
         <Field label="Phone" type="tel" autoComplete="tel" placeholder="In case we need to reach you" value={phone} onChange={(e) => setPhone(e.target.value)} />
 
