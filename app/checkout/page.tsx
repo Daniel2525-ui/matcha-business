@@ -208,15 +208,15 @@ export default function Checkout() {
                 : <p className="num text-[#9b3b1c]">{km} km away. Today we deliver within {SETTINGS.deliveryKm} km.</p>)}
             </div>
           ) : <>
-            <div className="mt-4 flex items-center justify-between">
-              <span className="text-xs font-semibold">Pin your delivery spot</span>
-              <button type="button" onClick={locate} disabled={locating} className="flex min-h-11 items-center gap-1 text-xs font-semibold underline underline-offset-[3px]">
-                <Icon name="pin" className="size-4" />{locating ? "Finding you…" : "Use my location"}
+            <p className="mt-4 mb-1.5 text-xs font-semibold">Pin your delivery spot</p>
+            <PinMap center={center ?? spot ?? stand} onMove={setSpot}>
+              <button type="button" onClick={locate} disabled={locating}
+                className="flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_2px_8px_#0000002e] active:scale-[0.97] disabled:opacity-70">
+                <Icon name="locate" className="size-5 text-matcha" />{locating ? "Finding you…" : "Use my location"}
               </button>
-            </div>
-            <PinMap center={center ?? spot ?? stand} onMove={setSpot} />
+            </PinMap>
             <p className="mt-1.5 text-xs">
-              {km === undefined ? <span className="text-soft">Drag the map so the pin sits on your house.</span>
+              {km === undefined ? <span className="text-soft">Drag the map so the pin sits on your house, or tap Use my location.</span>
                 : km <= SETTINGS.deliveryKm ? <Tag>{km} km from the stand · we deliver here</Tag>
                 : <span className="text-[#9b3b1c]">That spot is {km} km away. We deliver within {SETTINGS.deliveryKm} km.</span>}
             </p>

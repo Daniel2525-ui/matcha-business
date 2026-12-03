@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import type { Point } from "@/lib/geo";
 
 /** Map with a fixed centre pin, as in Grab or Foodpanda: the customer drags the map, not the pin. */
-export function PinMap({ center, onMove }: { center: Point; onMove: (p: Point) => void }) {
+export function PinMap({ center, onMove, children }: { center: Point; onMove: (p: Point) => void; children?: React.ReactNode }) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<LeafletMap | null>(null);
   const moved = useEffectEvent((p: Point) => onMove(p));
@@ -36,6 +36,7 @@ export function PinMap({ center, onMove }: { center: Point; onMove: (p: Point) =
         <path d="M12 31s10-11.2 10-19A10 10 0 0 0 2 12c0 7.8 10 19 10 19Z" className="fill-matcha" stroke="#fff" strokeWidth="1.5" />
         <circle cx="12" cy="12" r="3.6" fill="#fff" />
       </svg>
+      {children && <div className="absolute bottom-3 left-3 z-[1000]">{children}</div>}
     </div>
   );
 }
