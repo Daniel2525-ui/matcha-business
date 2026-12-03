@@ -14,3 +14,11 @@ export function to12h(hm: string) {
 }
 export const weekday = (key: string, style: "short" | "long" = "short") => keyToDate(key).toLocaleDateString("en-US", { weekday: style });
 export const dayMonth = (key: string) => keyToDate(key).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+/** A Date whose local fields read Philippine wall time, whatever zone the server runs in (Vercel runs in UTC). */
+export function manilaNow(at: Date = new Date()): Date {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
+  }).formatToParts(at).map((x) => [x.type, Number(x.value)]));
+  return new Date(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
