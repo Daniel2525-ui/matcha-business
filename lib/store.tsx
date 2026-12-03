@@ -25,7 +25,6 @@ interface Demo {
   decideRequest(id: string, accept: boolean): void;
   addStay(s: Omit<Stay, "id" | "closed">): void;
   deleteStay(id: string): void;
-  toggleClosed(stayId: string, date: string): void;
   reset(): void;
 }
 
@@ -130,9 +129,6 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     addStay(stay) { update((s) => ({ ...s, stays: [...s.stays, { ...stay, id: newId(), closed: [] }] })); },
     deleteStay(id) {
       update((s) => (stayInUse(s, id) ? s : { ...s, stays: s.stays.filter((x) => x.id !== id) }));
-    },
-    toggleClosed(stayId, date) {
-      update((s) => ({ ...s, stays: s.stays.map((x) => (x.id !== stayId ? x : { ...x, closed: x.closed.includes(date) ? x.closed.filter((d) => d !== date) : [...x.closed, date].sort() })) }));
     },
     reset() { update(() => freshState(new Date())); },
   }), [ready, state, now, update]);

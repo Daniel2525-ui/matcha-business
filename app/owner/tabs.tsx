@@ -146,11 +146,10 @@ const DAY_NAME = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const range = (st: Stay) => (st.from === st.to ? `${weekday(st.from)} ${dayMonth(st.from)} (one day)` : `${dayMonth(st.from)} – ${dayMonth(st.to)}`);
 
 export function ScheduleTab() {
-  const { state, now, addStay, deleteStay, toggleClosed } = useDemo();
+  const { state, now, addStay, deleteStay } = useDemo();
   const today = dateKey(now);
   const blank = { place: "", address: "", from: "", to: "", days: [0, 1, 2, 3, 4, 5, 6], start: "10:00", end: "19:00" };
   const [form, setForm] = useState(blank);
-  const [closing, setClosing] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const stays = state.stays.filter((st) => st.to >= today).sort((a, b) => a.from.localeCompare(b.from) || a.start.localeCompare(b.start));
   const set = (patch: Partial<typeof form>) => { setForm({ ...form, ...patch }); setError(""); };
@@ -185,19 +184,6 @@ export function ScheduleTab() {
                 )}
               </span>
             </div>
-            {st.visibility === "public" && st.from !== st.to && (
-              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                {st.closed.filter((d) => d >= today).map((d) => (
-                  <button key={d} onClick={() => toggleClosed(st.id, d)} aria-label={`Reopen ${dayMonth(d)}`}
-                    className="num rounded-[3px] bg-amber-tint px-1.5 py-1 text-amber-ink">Closed {weekday(d)} {dayMonth(d)} ×</button>
-                ))}
-                <input type="date" aria-label={`Close a day at ${st.place}`} min={today > st.from ? today : st.from} max={st.to}
-                  value={closing[st.id] ?? ""} onChange={(e) => setClosing({ ...closing, [st.id]: e.target.value })}
-                  className="min-h-9 rounded border border-line bg-white px-2" />
-                <button disabled={!closing[st.id]} onClick={() => { toggleClosed(st.id, closing[st.id]); setClosing({ ...closing, [st.id]: "" }); }}
-                  className="min-h-9 font-semibold underline underline-offset-[3px] disabled:text-soft disabled:no-underline">Close that day</button>
-              </div>
-            )}
           </li>
         ))}
       </ul>
