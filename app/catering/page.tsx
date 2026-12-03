@@ -11,16 +11,16 @@ import { useDemo } from "@/lib/store";
 
 const START_TIMES = Array.from({ length: 27 }, (_, i) => formatHM(7 * 60 + i * 30)); // 07:00–20:00
 const DAYS = 42;
+const GUESTS = ["Under 50", "50–100", "100–200", "200+"];
 
 type Form = { date: string; start: string; hours: number; venue: string; guests: string; payer: "guests" | "host"; name: string; phone: string; notes: string };
 const EMPTY: Form = { date: "", start: "14:00", hours: 3, venue: "", guests: "", payer: "guests", name: "", phone: "", notes: "" };
 
 function check(f: Form): Partial<Record<keyof Form, string>> {
   const e: Partial<Record<keyof Form, string>> = {};
-  const g = Number(f.guests);
   if (!f.date) e.date = "Pick a date.";
   if (!f.venue.trim()) e.venue = "Add the venue or address.";
-  if (!Number.isInteger(g) || g < 1 || g > 1000) e.guests = "Enter a number from 1 to 1,000.";
+  if (!f.guests) e.guests = "Pick about how many guests.";
   if (!f.name.trim()) e.name = "Add your name.";
   if (f.phone.replace(/\D/g, "").length < 7) e.phone = "Add a phone number we can reach.";
   return e;
@@ -31,14 +31,17 @@ export default function Catering() {
   const [f, setF] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<ReturnType<typeof check>>({});
   const [sent, setSent] = useState(false);
-  const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
+  const set = <K extends keyof Form>(k: K, v: Form[K]) => {
+    setF((x) => ({ ...x, [k]: v }));
+    setErrors((e) => ({ ...e, [k]: undefined })); // a fixed field drops its error right away
+  };
 
   const submit = () => {
     const e = check(f);
     if (f.date && !isCateringDateOpen(f.date, now, state.stops)) e.date = "That date was just booked. Pick another.";
     setErrors(e);
     if (Object.keys(e).length) return;
-    submitRequest({ date: f.date, start: f.start, hours: f.hours, venue: f.venue.trim(), guests: Number(f.guests), payer: f.payer, name: f.name.trim(), phone: f.phone, notes: f.notes.trim() || undefined });
+    submitRequest({ date: f.date, start: f.start, hours: f.hours, venue: f.venue.trim(), guests: f.guests, payer: f.payer, name: f.name.trim(), phone: f.phone, notes: f.notes.trim() || undefined });
     setSent(true);
   };
 
@@ -100,8 +103,9 @@ export default function Catering() {
           </Field>
         </div>
         <Field label="Venue" placeholder="Address or venue name" value={f.venue} onChange={(e) => set("venue", e.target.value)} error={errors.venue} />
-        <Field label="About how many guests?" hint="a rough number is fine" type="number" inputMode="numeric" min={1} max={1000}
-          value={f.guests} onChange={(e) => set("guests", e.target.value)} error={errors.guests} />
+        <OptionGrid label="About how many guests?" hint="a rough idea is fine" columns={4} value={f.guests} onChange={(v) => set("guests", v)}
+          options={GUESTS.map((g) => ({ value: g, label: g }))} />
+        {errors.guests && <p className="mt-1 text-xs text-[#9b3b1c]">{errors.guests}</p>}
         <OptionGrid label="Who pays for the drinks?" columns={2} value={f.payer} onChange={(v) => set("payer", v)}
           options={[{ value: "host", label: "The host", sub: "we'll send a package price" }, { value: "guests", label: "Guests", sub: "each guest pays for their own drink" }]} />
         <Field label="Your name" autoComplete="name" value={f.name} onChange={(e) => set("name", e.target.value)} error={errors.name} />
