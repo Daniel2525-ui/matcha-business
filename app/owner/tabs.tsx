@@ -154,15 +154,16 @@ export function ScheduleTab() {
   const stays = state.stays.filter((st) => st.to >= today).sort((a, b) => a.from.localeCompare(b.from) || a.start.localeCompare(b.start));
   const set = (patch: Partial<typeof form>) => { setForm({ ...form, ...patch }); setError(""); };
 
-  const add = () => {
+  const add = async () => {
     if (!form.place.trim()) return setError("Add the place.");
     if (!form.from || form.from < today) return setError("Pick a start date from today on.");
     const to = form.to || form.from;
     if (to < form.from) return setError("The last day must be on or after the first day.");
     if (form.days.length === 0) return setError("Pick at least one open day.");
     if (form.end <= form.start) return setError("Closing time must be after opening time.");
-    addStay({ place: form.place.trim(), address: form.address.trim() || undefined, from: form.from, to, days: form.days, start: form.start, end: form.end, visibility: "public" });
-    setForm(blank);
+    const r = await addStay({ place: form.place.trim(), address: form.address.trim() || undefined, from: form.from, to, days: form.days, start: form.start, end: form.end });
+    if (r.ok) setForm(blank);
+    else setError(r.errors[0]);
   };
 
   return (

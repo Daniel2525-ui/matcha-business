@@ -1,32 +1,16 @@
-import { dateKey } from "./dates";
-import { seedStays } from "./schedule";
-import { SETTINGS } from "./settings";
-import type { BagLine, CateringRequest, Order, Stay } from "./types";
+// What stays on this phone: the order being built and the numbers of orders placed here.
+import { parseBag } from "./shared";
+import type { BagLine } from "./types";
 
-export const STORAGE_KEY = "matcha-demo";
+export const BAG_KEY = "matcha-bag";
+export const MINE_KEY = "matcha-my-orders";
 
-export interface DemoState {
-  version: 5; seedDate: string; bag: BagLine[]; orders: Order[]; requests: CateringRequest[];
-  stays: Stay[]; soldOut: string[]; paused: boolean; nextOrderId: number;
-}
+const parse = (raw: string | null): unknown => { try { return raw ? JSON.parse(raw) : null; } catch { return null; } };
 
-export function freshState(now: Date): DemoState {
-  return {
-    version: 5, seedDate: dateKey(now), bag: [], orders: [], requests: [],
-    stays: seedStays(now),
-    soldOut: ["coconut-cloud", "mochi"],
-    paused: false, nextOrderId: SETTINGS.firstOrderId,
-  };
-}
+/** A saved bag that no longer checks out (old items, tampering) is dropped whole. */
+export const loadBag = (raw: string | null): BagLine[] => parseBag(parse(raw)) ?? [];
 
-const isComplete = (s: DemoState) =>
-  [s.bag, s.orders, s.requests, s.stays, s.soldOut].every(Array.isArray) && typeof s.nextOrderId === "number";
-
-/** Anything unreadable, outdated or from another day starts the demo over. */
-export function loadState(raw: string | null, now: Date): DemoState {
-  try {
-    const s = raw ? (JSON.parse(raw) as DemoState) : null;
-    if (s && s.version === 5 && s.seedDate === dateKey(now) && isComplete(s)) return s;
-  } catch {}
-  return freshState(now);
+export function loadMine(raw: string | null): number[] {
+  const v = parse(raw);
+  return Array.isArray(v) ? v.filter((n): n is number => Number.isInteger(n)) : [];
 }

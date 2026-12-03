@@ -13,7 +13,7 @@ import { useDemo } from "@/lib/store";
 const HERO = "https://images.unsplash.com/photo-1717603545758-88cc454db69b?w=1000&q=70&auto=format&fit=crop";
 
 export default function Home() {
-  const { ready, state, now } = useDemo();
+  const { ready, state, now, myOrders } = useDemo();
   const today = ready ? todayStop(state.stops, now) : undefined;
   const upcoming = ready ? upcomingPublicStops(state.stops, now).filter((s) => s.date !== dateKey(now)) : [];
   const next = upcoming[0];
@@ -23,7 +23,7 @@ export default function Home() {
   const closedDays = stay ? Array.from({ length: 45 }, (_, i) => addDays(dateKey(now), i))
     .filter((d) => d <= stay.to && stay.days.includes(keyToDate(d).getDay()) && !state.stops.some((x) => x.date === d && x.visibility === "public"))
     .slice(0, 3) : [];
-  const active = ready ? state.orders.filter((o) => !isFinished(o)).sort((a, b) => b.id - a.id) : [];
+  const active = ready ? myOrders.filter((o) => !isFinished(o)).sort((a, b) => b.id - a.id) : [];
 
   return (
     <AppShell tabs>

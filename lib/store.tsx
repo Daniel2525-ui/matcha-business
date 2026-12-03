@@ -1,142 +1,164 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { feeFor, validateCheckout, type CheckoutInput } from "./checkout";
-import { bagSubtotal, lineKey } from "./pricing";
-import { nextStatus, canCancel } from "./rules";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  addStayAction, advanceOrderAction, cancelOrderAction, confirmGcashAction, decideRequestAction, deleteStayAction,
+  placeOrderAction, resetAction, setPausedAction, submitRequestAction, toggleSoldOutAction,
+} from "@/app/actions";
+import type { CheckoutInput } from "./checkout";
+import { lineKey } from "./pricing";
 import { stopsFrom } from "./schedule";
-import { freshState, loadState, STORAGE_KEY, type DemoState } from "./state";
-import type { BagLine, CateringRequest, Stay, Stop } from "./types";
+import type { Shared } from "./shared";
+import { BAG_KEY, loadBag, loadMine, MINE_KEY } from "./state";
+import type { BagLine, CateringRequest, Order, Stay, Stop } from "./types";
 
 type RequestInput = Omit<CateringRequest, "id" | "createdAt" | "status">;
 type PlaceResult = { ok: true; id: number } | { ok: false; errors: string[] };
+type Sent = { ok: true } | { ok: false; errors: string[] };
 
 interface Demo {
-  ready: boolean; state: DemoState & { stops: Stop[] }; now: Date;
+  ready: boolean; now: Date;
+  /** Shared with every phone (from the database) plus this phone's bag. */
+  state: Shared & { bag: BagLine[]; stops: Stop[] };
+  /** Orders placed on this phone; customer pages show only these. */
+  myOrders: Order[];
   addToBag(line: BagLine): void;
   setLine(index: number, line: BagLine | null): void;
-  placeOrder(input: CheckoutInput): PlaceResult;
-  advanceOrder(id: number): void;
-  cancelOrder(id: number): void;
-  confirmGcash(id: number): void;
-  setPaused(v: boolean): void;
-  toggleSoldOut(id: string): void;
-  submitRequest(r: RequestInput): void;
-  decideRequest(id: string, accept: boolean): void;
-  addStay(s: Omit<Stay, "id" | "closed">): void;
-  deleteStay(id: string): void;
-  reset(): void;
+  placeOrder(input: CheckoutInput): Promise<PlaceResult>;
+  advanceOrder(id: number): Promise<void>;
+  cancelOrder(id: number): Promise<void>;
+  confirmGcash(id: number): Promise<void>;
+  setPaused(v: boolean): Promise<void>;
+  toggleSoldOut(id: string): Promise<void>;
+  submitRequest(r: RequestInput): Promise<Sent>;
+  decideRequest(id: string, accept: boolean): Promise<void>;
+  addStay(s: Omit<Stay, "id" | "closed" | "visibility">): Promise<Sent>;
+  deleteStay(id: string): Promise<void>;
+  reset(): Promise<void>;
 }
 
+const POLL_MS = 5_000;
 // Prerender must not read the clock; real time arrives after mount (ready=false until then).
 const EPOCH = new Date(0);
+const EMPTY: Shared = { orders: [], requests: [], stays: [], soldOut: [], paused: false };
+const UNREACHABLE = "We couldn't reach the shop. Try again.";
 
 const Ctx = createContext<Demo | null>(null);
-const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-function read(): string | null {
-  try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
+function read(key: string): string | null {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
-function write(s: DemoState) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); } catch { /* private mode: keep in memory */ }
+function write(key: string, v: unknown) {
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* private mode: keep in memory */ }
 }
 
 export function DemoProvider({ children }: { children: React.ReactNode }) {
   const [now, setNow] = useState(EPOCH);
-  const [state, setState] = useState<DemoState>(() => freshState(EPOCH));
+  const [shared, setShared] = useState<Shared>(EMPTY);
+  const [bag, setBag] = useState<BagLine[]>([]);
+  const [mine, setMine] = useState<number[]>([]);
   const [ready, setReady] = useState(false);
-  const ref = useRef(state);
-  useLayoutEffect(() => { ref.current = state; }, [state]);
+  const bagRef = useRef(bag);
+  // A poll that started before an action's result arrived must not overwrite that newer result.
+  const version = useRef(0);
+
+  const apply = useCallback((s: Shared) => { version.current++; setShared(s); setReady(true); }, []);
 
   useEffect(() => {
-    // Hydrate from localStorage after mount: the server render can't see it.
-    const t = new Date();
-    /* eslint-disable react-hooks/set-state-in-effect */
-    setNow(t);
-    setState(loadState(read(), t));
-    setReady(true);
+    /* eslint-disable react-hooks/set-state-in-effect -- hydrate from localStorage after mount: the server render can't see it */
+    setNow(new Date());
+    setBag((bagRef.current = loadBag(read(BAG_KEY))));
+    setMine(loadMine(read(MINE_KEY)));
     /* eslint-enable react-hooks/set-state-in-effect */
-    const onStorage = (e: StorageEvent) => { if (e.key === STORAGE_KEY) setState(loadState(e.newValue, new Date())); };
+    let stopped = false;
+    const poll = async () => {
+      const v = version.current;
+      try {
+        const res = await fetch("/api/shared", { cache: "no-store" });
+        if (res.ok && !stopped && v === version.current) apply(await res.json());
+      } catch { /* offline: keep the last data and try again next time */ }
+    };
+    void poll();
+    const timer = setInterval(() => { if (document.visibilityState === "visible") void poll(); }, POLL_MS);
+    const tick = setInterval(() => setNow(new Date()), 30_000);
+    const onVisible = () => { if (document.visibilityState === "visible") { setNow(new Date()); void poll(); } };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === BAG_KEY) setBag((bagRef.current = loadBag(e.newValue)));
+      if (e.key === MINE_KEY) setMine(loadMine(e.newValue));
+    };
+    document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("storage", onStorage);
-    // Ticking also rolls the demo to a new day and keeps today's stop open.
-    const tick = setInterval(() => {
-      const t = new Date();
-      setNow(t);
-      setState((s) => loadState(JSON.stringify(s), t));
-    }, 30_000);
-    return () => { window.removeEventListener("storage", onStorage); clearInterval(tick); };
+    return () => {
+      stopped = true; clearInterval(timer); clearInterval(tick);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [apply]);
+
+  const changeBag = useCallback((fn: (b: BagLine[]) => BagLine[]) => {
+    const next = fn(bagRef.current);
+    bagRef.current = next;
+    setBag(next);
+    write(BAG_KEY, next);
   }, []);
 
-  useEffect(() => { if (ready) write(state); }, [state, ready]);
-
-  const update = useCallback((fn: (s: DemoState) => DemoState) => {
-    const next = fn(ref.current);
-    ref.current = next;
-    setState(next);
-  }, []);
+  /** Owner taps: show the server's answer; if the shop can't be reached, the next poll catches up. */
+  const run = useCallback(async (action: () => Promise<Shared>) => {
+    try { apply(await action()); } catch (e) { console.error(e); }
+  }, [apply]);
 
   const demo = useMemo<Demo>(() => ({
-    ready, now, state: { ...state, stops: stopsFrom(state.stays, now) },
+    ready, now,
+    state: { ...shared, bag, stops: stopsFrom(shared.stays, now) },
+    myOrders: shared.orders.filter((o) => mine.includes(o.id)),
     addToBag(line) {
-      update((s) => {
-        const i = s.bag.findIndex((l) => lineKey(l) === lineKey(line));
-        const bag = i < 0 ? [...s.bag, line] : s.bag.map((l, j) => (j === i ? { ...l, qty: l.qty + line.qty } : l));
-        return { ...s, bag };
+      changeBag((b) => {
+        const i = b.findIndex((l) => lineKey(l) === lineKey(line));
+        return i < 0 ? [...b, line] : b.map((l, j) => (j === i ? { ...l, qty: l.qty + line.qty } : l));
       });
     },
     setLine(index, line) {
-      update((s) => ({ ...s, bag: s.bag.flatMap((l, i) => (i !== index ? [l] : line && line.qty > 0 ? [line] : [])) }));
+      changeBag((b) => b.flatMap((l, i) => (i !== index ? [l] : line && line.qty > 0 ? [line] : [])));
     },
-    placeOrder(input) {
-      const s = ref.current, t = new Date();
-      const errors = validateCheckout(input, { ...s, stops: stopsFrom(s.stays, t), now: t });
-      setNow(t); // re-render against the clock the order was checked with
-      if (errors.length) return { ok: false, errors };
-      const subtotal = bagSubtotal(s.bag), fee = feeFor(input.fulfilment), id = s.nextOrderId;
-      update((st) => ({
-        ...st, bag: [], nextOrderId: id + 1,
-        orders: [...st.orders, { id, createdAt: t.toISOString(), lines: st.bag, ...input, name: input.name.trim(), subtotal, fee, total: subtotal + fee, status: "new" }],
-      }));
-      return { ok: true, id };
+    async placeOrder(input) {
+      setNow(new Date());
+      let r;
+      try { r = await placeOrderAction(input, bagRef.current); } catch { return { ok: false, errors: [UNREACHABLE] }; }
+      if (!r.ok) return r;
+      apply(r.shared);
+      changeBag(() => []);
+      setMine((m) => { const next = [...m, r.id]; write(MINE_KEY, next); return next; });
+      return { ok: true, id: r.id };
     },
-    advanceOrder(id) {
-      update((s) => ({ ...s, orders: s.orders.map((o) => { const n = o.id === id && nextStatus(o); return n ? { ...o, status: n } : o; }) }));
+    advanceOrder: (id) => run(() => advanceOrderAction(id)),
+    cancelOrder: (id) => run(() => cancelOrderAction(id)),
+    confirmGcash: (id) => run(() => confirmGcashAction(id)),
+    setPaused: (v) => run(() => setPausedAction(v)),
+    toggleSoldOut: (id) => run(() => toggleSoldOutAction(id)),
+    async submitRequest(req) {
+      try {
+        const r = await submitRequestAction(req);
+        if (!r.ok) return r;
+        apply(r.shared);
+        return { ok: true };
+      } catch { return { ok: false, errors: [UNREACHABLE] }; }
     },
-    cancelOrder(id) {
-      update((s) => ({ ...s, orders: s.orders.map((o) => (o.id === id && canCancel(o) ? { ...o, status: "cancelled" } : o)) }));
+    decideRequest: (id, accept) => run(() => decideRequestAction(id, accept)),
+    async addStay(stay) {
+      try {
+        const r = await addStayAction(stay);
+        if (!r.ok) return r;
+        apply(r.shared);
+        return { ok: true };
+      } catch { return { ok: false, errors: [UNREACHABLE] }; }
     },
-    confirmGcash(id) {
-      update((s) => ({ ...s, orders: s.orders.map((o) => (o.id === id && o.payment === "ewallet" ? { ...o, gcashReceived: true } : o)) }));
-    },
-    setPaused(v) { update((s) => ({ ...s, paused: v })); },
-    toggleSoldOut(id) {
-      update((s) => ({ ...s, soldOut: s.soldOut.includes(id) ? s.soldOut.filter((x) => x !== id) : [...s.soldOut, id] }));
-    },
-    submitRequest(r) {
-      update((s) => ({ ...s, requests: [...s.requests, { ...r, id: newId(), createdAt: new Date().toISOString(), status: "pending" }] }));
-    },
-    decideRequest(id, accept) {
-      update((s) => {
-        const r = s.requests.find((x) => x.id === id);
-        if (!r || r.status !== "pending") return s;
-        const requests = s.requests.map((x) => (x.id === id ? { ...x, status: accept ? "accepted" as const : "declined" as const } : x));
-        if (!accept) return { ...s, requests };
-        const stay: Stay = { id: newId(), place: r.venue, from: r.date, to: r.date, days: [0, 1, 2, 3, 4, 5, 6], start: r.start, end: r.end, closed: [], visibility: "private", requestId: r.id };
-        return { ...s, requests, stays: [...s.stays, stay] };
-      });
-    },
-    addStay(stay) { update((s) => ({ ...s, stays: [...s.stays, { ...stay, id: newId(), closed: [] }] })); },
-    deleteStay(id) {
-      update((s) => (stayInUse(s, id) ? s : { ...s, stays: s.stays.filter((x) => x.id !== id) }));
-    },
-    reset() { update(() => freshState(new Date())); },
-  }), [ready, state, now, update]);
+    deleteStay: (id) => run(() => deleteStayAction(id)),
+    reset: () => run(() => resetAction()),
+  }), [ready, now, shared, bag, mine, apply, changeBag, run]);
 
   return <Ctx value={demo}>{children}</Ctx>;
 }
 
-/** Orders still counting on this stay (pickup stop ids are "<stayId>@<date>"). */
-export const stayInUse = (s: DemoState, id: string) =>
-  s.orders.some((o) => o.status !== "cancelled" && o.fulfilment.mode === "pickup" && o.fulfilment.stopId.startsWith(id + "@"));
+export { stayInUse } from "./shared";
 
 export function useDemo(): Demo {
   const d = useContext(Ctx);

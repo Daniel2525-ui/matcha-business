@@ -8,8 +8,8 @@ import { isFinished, STATUS_LABEL } from "@/lib/rules";
 import { useDemo } from "@/lib/store";
 
 export default function Orders() {
-  const { ready, state } = useDemo();
-  const active = ready ? state.orders.filter((o) => !isFinished(o)).sort((a, b) => b.id - a.id) : [];
+  const { ready, myOrders } = useDemo();
+  const active = ready ? myOrders.filter((o) => !isFinished(o)).sort((a, b) => b.id - a.id) : [];
 
   return (
     <AppShell tabs>

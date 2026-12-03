@@ -7,13 +7,13 @@ import { OptionGrid } from "@/components/OptionGrid";
 import { TopBar } from "@/components/TopBar";
 import { addDays, dateKey, formatHM, keyToDate, parseHM, to12h } from "@/lib/dates";
 import { isCateringDateOpen } from "@/lib/rules";
+import { GUESTS } from "@/lib/shared";
 import { useDemo } from "@/lib/store";
 
 const TIMES = Array.from({ length: 34 }, (_, i) => formatHM(7 * 60 + i * 30)); // 07:00–23:30
 const START_TIMES = TIMES.filter((t) => t <= "20:00");
 const endTimesAfter = (start: string) => TIMES.filter((t) => parseHM(t) >= parseHM(start) + 60); // at least 1 hour
 const DAYS = 42;
-const GUESTS = ["Under 50", "50–100", "100–200", "200+"];
 
 type Form = { date: string; start: string; end: string; venue: string; guests: string; payer: "guests" | "host"; name: string; phone: string; notes: string };
 const EMPTY: Form = { date: "", start: "14:00", end: "17:00", venue: "", guests: "", payer: "guests", name: "", phone: "", notes: "" };
@@ -33,18 +33,24 @@ export default function Catering() {
   const [f, setF] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<ReturnType<typeof check>>({});
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [serverErrors, setServerErrors] = useState<string[]>([]);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => {
     setF((x) => ({ ...x, [k]: v }));
     setErrors((e) => ({ ...e, [k]: undefined })); // a fixed field drops its error right away
   };
 
-  const submit = () => {
+  const submit = async () => {
+    if (sending) return;
     const e = check(f);
     if (f.date && !isCateringDateOpen(f.date, now, state.stops)) e.date = "That date was just booked. Pick another.";
     setErrors(e);
     if (Object.keys(e).length) return;
-    submitRequest({ date: f.date, start: f.start, end: f.end, venue: f.venue.trim(), guests: f.guests, payer: f.payer, name: f.name.trim(), phone: f.phone, notes: f.notes.trim() || undefined });
-    setSent(true);
+    setSending(true);
+    const r = await submitRequest({ date: f.date, start: f.start, end: f.end, venue: f.venue.trim(), guests: f.guests, payer: f.payer, name: f.name.trim(), phone: f.phone, notes: f.notes.trim() || undefined });
+    setSending(false);
+    setServerErrors(r.ok ? [] : r.errors);
+    if (r.ok) setSent(true);
   };
 
   if (sent) {
@@ -117,7 +123,8 @@ export default function Catering() {
         <Field label="Your name" autoComplete="name" value={f.name} onChange={(e) => set("name", e.target.value)} error={errors.name} />
         <Field label="Phone" type="tel" autoComplete="tel" value={f.phone} onChange={(e) => set("phone", e.target.value)} error={errors.phone} />
         <Field as="textarea" label="Anything else?" hint="optional" rows={2} value={f.notes} onChange={(e) => set("notes", e.target.value)} />
-        <Button className="mt-5" onClick={submit} disabled={!ready}>Send request</Button>
+        {serverErrors.length > 0 && <ul role="alert" className="mt-4 list-disc pl-5 text-[#9b3b1c]">{serverErrors.map((m) => <li key={m}>{m}</li>)}</ul>}
+        <Button className="mt-5" onClick={submit} disabled={!ready || sending}>{sending ? "Sending…" : "Send request"}</Button>
       </div>
     </AppShell>
   );

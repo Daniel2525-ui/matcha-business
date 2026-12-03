@@ -46,6 +46,7 @@ export default function Checkout() {
   const [editing, setEditing] = useState(() => !readSaved());
   const [spot, setSpot] = useState<Point | undefined>(() => { const a = readSaved(); return a && { lat: a.lat, lng: a.lng }; });
   const [center, setCenter] = useState<Point>();
+  const [placing, setPlacing] = useState(false);
   const [barangay, setBarangay] = useState(() => readSaved()?.barangay ?? "");
   const [barangayTyped, setBarangayTyped] = useState(false); // once the customer types it, the pin stops overwriting it
   const [findingBarangay, setFindingBarangay] = useState(false);
@@ -127,23 +128,25 @@ export default function Checkout() {
     );
   };
 
-  const submit = () => {
+  const submit = async () => {
+    if (placing) return;
     let f = fulfilment;
     // "As soon as possible" means the earliest slot at the moment of ordering, not when the page last ticked.
     if (f.mode === "pickup" && drinks && useAsap && stop) f = { ...f, slot: slotsFor(stop, new Date(), state.orders).find((s) => !s.full)?.time };
-    const r = placeOrder({ fulfilment: f, name, phone, payment: pay, gcashRef: pay === "ewallet" ? gcashRef.trim() : undefined });
+    setPlacing(true);
+    const r = await placeOrder({ fulfilment: f, name, phone, payment: pay, gcashRef: pay === "ewallet" ? gcashRef.trim() : undefined });
     if (r.ok && f.mode === "delivery" && spot) {
       try { localStorage.setItem(SAVED_KEY, JSON.stringify({ ...spot, barangay: barangay.trim(), street: street.trim(), note: note.trim() || undefined })); } catch {}
     }
     if (r.ok) router.push(`/order/${r.id}`);
-    else setErrors(r.errors);
+    else { setErrors(r.errors); setPlacing(false); }
   };
 
   return (
     <AppShell footer={
       <>
         {errors.length > 0 && <ul role="alert" className="mb-2 list-disc pl-5 text-[#9b3b1c]">{errors.map((e) => <li key={e}>{e}</li>)}</ul>}
-        <Button onClick={submit}>Place order · <span className="num">{peso(subtotal + fee)}</span></Button>
+        <Button onClick={submit} disabled={placing}>{placing ? "Placing order…" : <>Place order · <span className="num">{peso(subtotal + fee)}</span></>}</Button>
       </>
     }>
       <TopBar back title="Checkout" bag={false} />
