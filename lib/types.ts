@@ -13,7 +13,15 @@ export type BagLine =
   | { kind: "product"; productId: string; qty: number };
 export interface Area { id: string; name: string; km: number }
 
-export interface Stop { id: string; date: string; place: string; start: string; end: string; visibility: "public" | "private"; isToday?: boolean; requestId?: string }
+/** Where the stand is for a stretch of days (one day or a whole month). */
+export interface Stay {
+  id: string; place: string; address?: string; from: string; to: string;
+  days: number[]; // open weekdays, 0 = Sunday
+  start: string; end: string; closed: string[]; visibility: "public" | "private";
+  requestId?: string; demoOpen?: boolean;
+}
+/** One day of a stay; built from stays, never stored. Id is "<stayId>@<date>". */
+export interface Stop { id: string; stayId: string; date: string; place: string; address?: string; start: string; end: string; visibility: "public" | "private" }
 export type Fulfilment =
   | { mode: "pickup"; stopId: string; slot?: string }
   | { mode: "delivery"; areaId: string; address: string; note?: string }

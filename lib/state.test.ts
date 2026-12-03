@@ -11,11 +11,14 @@ test("resets when seeded on another day", () => {
   const old = { ...freshState(new Date(2027, 0, 8, 9)), nextOrderId: 1050 };
   expect(loadState(JSON.stringify(old), now).nextOrderId).toBe(1001);
 });
-test("keeps same-day data and moves today's hours", () => {
+test("keeps same-day data", () => {
   const saved = { ...freshState(new Date(2027, 0, 9, 8, 0)), paused: true };
-  const s = loadState(JSON.stringify(saved), new Date(2027, 0, 9, 18, 5));
-  expect(s.paused).toBe(true);
-  expect(s.stops.find((x) => x.isToday)!.start).toBe("17:00");
+  expect(loadState(JSON.stringify(saved), new Date(2027, 0, 9, 18, 5)).paused).toBe(true);
+});
+test("fresh state when saved data still has the old day-by-day stops", () => {
+  const { stays: _s, ...old } = { ...freshState(now), stops: [], version: 1, paused: true };
+  void _s;
+  expect(loadState(JSON.stringify(old), now).paused).toBe(false);
 });
 test("fresh state when today's data is missing parts", () => {
   const broken: Record<string, unknown> = { ...freshState(now), paused: true };

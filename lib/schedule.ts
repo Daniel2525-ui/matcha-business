@@ -1,22 +1,60 @@
 import { addDays, dateKey, formatHM, nowMinutes, parseHM } from "./dates";
 import { SETTINGS } from "./settings";
-import type { Order, Stop } from "./types";
+import type { Order, Stay, Stop } from "./types";
 
-export function seedStops(now: Date): Stop[] {
-  const today = dateKey(now);
+export function seedStays(now: Date): Stay[] {
+  const today = dateKey(now), dow = now.getDay();
+  const allBut = (off: number) => [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== off);
   return [
-    { id: "today", date: today, place: "Weekend Market, Main St.", start: "10:00", end: "16:00", visibility: "public", isToday: true },
-    { id: "city-park", date: addDays(today, 2), place: "City Park", start: "10:00", end: "16:00", visibility: "public" },
-    { id: "uptown-fair", date: addDays(today, 3), place: "Uptown Fair", start: "09:00", end: "14:00", visibility: "public" },
-    { id: "office-event", date: addDays(today, 9), place: "Office event", start: "14:00", end: "17:00", visibility: "private" },
+    { id: "main", place: "Poblacion Food Park", address: "Main St. corner Rizal Ave., Poblacion", from: addDays(today, -10), to: addDays(today, 20),
+      days: allBut((dow + 2) % 7), start: "10:00", end: "19:00", closed: [addDays(today, 5)], visibility: "public", demoOpen: true },
+    { id: "city-park", place: "City Park Market", address: "City Park, north gate", from: addDays(today, 3), to: addDays(today, 3),
+      days: allBut(-1), start: "09:00", end: "14:00", closed: [], visibility: "public" },
+    { id: "uptown", place: "Uptown Mall, ground floor", address: "Uptown Mall, Bonifacio Ave.", from: addDays(today, 21), to: addDays(today, 51),
+      days: allBut(1), start: "11:00", end: "20:00", closed: [], visibility: "public" },
+    { id: "office-event", place: "Office event", from: addDays(today, 10), to: addDays(today, 10),
+      days: allBut(-1), start: "14:00", end: "17:00", closed: [], visibility: "private" },
   ];
 }
 
-/** Keeps the seeded stop open around "now" whenever the demo is shown. */
-export function applyTodayHours(stops: Stop[], now: Date): Stop[] {
-  const start = Math.max(now.getHours() - 1, 0) * 60;
-  const end = Math.min(start + 6 * 60, 23 * 60 + 45);
-  return stops.map((s) => (s.isToday ? { ...s, date: dateKey(now), start: formatHM(start), end: formatHM(end) } : s));
+const covers = (s: Stay, day: string) => s.from <= day && day <= s.to && s.days.includes(new Date(`${day}T12:00`).getDay()) && !s.closed.includes(day);
+
+/** One stop per open day for the next `days` days. Per day: a private event closes the stand; else a one-day stay beats a longer one. */
+export function stopsFrom(stays: Stay[], now: Date, days = 60): Stop[] {
+  const today = dateKey(now);
+  // The demo keeps its seeded stand open around "now" whenever it's shown.
+  const demoStart = Math.max(now.getHours() - 1, 0) * 60, demoEnd = Math.min(demoStart + 6 * 60, 23 * 60 + 45);
+  const out: Stop[] = [];
+  for (let i = 0; i < days; i++) {
+    const day = addDays(today, i);
+    const here = stays.filter((s) => covers(s, day));
+    const priv = here.filter((s) => s.visibility === "private");
+    const oneDay = here.filter((s) => s.visibility === "public" && s.from === s.to);
+    for (const s of priv.length ? priv : oneDay.length ? oneDay : here) {
+      const demo = s.demoOpen && day === today;
+      out.push({ id: `${s.id}@${day}`, stayId: s.id, date: day, place: s.place, address: s.address, visibility: s.visibility,
+        start: demo ? formatHM(demoStart) : s.start, end: demo ? formatHM(demoEnd) : s.end });
+    }
+  }
+  return out;
+}
+
+const isLong = (s: Stay) => s.visibility === "public" && s.from !== s.to;
+export const currentStay = (stays: Stay[], now: Date) => { const t = dateKey(now); return stays.find((s) => isLong(s) && s.from <= t && t <= s.to); };
+/** Public stays that start after today, soonest first. */
+export const comingUp = (stays: Stay[], now: Date) =>
+  stays.filter((s) => s.visibility === "public" && s.from > dateKey(now)).sort((a, b) => a.from.localeCompare(b.from));
+
+const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** "Daily", "Tue–Sun", or "Mon, Wed, Fri". */
+export function daysLabel(days: number[]): string {
+  const set = new Set(days);
+  if (set.size === 7) return "Daily";
+  const first = [...set].find((d) => !set.has((d + 6) % 7));
+  let run = 0;
+  if (first !== undefined) while (run < 7 && set.has((first + run) % 7)) run++;
+  if (first !== undefined && run === set.size && run > 2) return `${DAY[first]}–${DAY[(first + run - 1) % 7]}`;
+  return [1, 2, 3, 4, 5, 6, 0].filter((d) => set.has(d)).map((d) => DAY[d]).join(", ");
 }
 
 export const todayStop = (stops: Stop[], now: Date) =>

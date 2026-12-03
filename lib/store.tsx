@@ -4,14 +4,15 @@ import { feeFor, validateCheckout, type CheckoutInput } from "./checkout";
 import { formatHM, parseHM } from "./dates";
 import { bagSubtotal, lineKey } from "./pricing";
 import { nextStatus, canCancel } from "./rules";
+import { stopsFrom } from "./schedule";
 import { freshState, loadState, STORAGE_KEY, type DemoState } from "./state";
-import type { BagLine, CateringRequest, Stop } from "./types";
+import type { BagLine, CateringRequest, Stay, Stop } from "./types";
 
 type RequestInput = Omit<CateringRequest, "id" | "createdAt" | "status">;
 type PlaceResult = { ok: true; id: number } | { ok: false; errors: string[] };
 
 interface Demo {
-  ready: boolean; state: DemoState; now: Date;
+  ready: boolean; state: DemoState & { stops: Stop[] }; now: Date;
   addToBag(line: BagLine): void;
   setLine(index: number, line: BagLine | null): void;
   placeOrder(input: CheckoutInput): PlaceResult;
@@ -21,8 +22,9 @@ interface Demo {
   toggleSoldOut(id: string): void;
   submitRequest(r: RequestInput): void;
   decideRequest(id: string, accept: boolean): void;
-  addStop(s: Omit<Stop, "id">): void;
-  deleteStop(id: string): void;
+  addStay(s: Omit<Stay, "id" | "closed">): void;
+  deleteStay(id: string): void;
+  toggleClosed(stayId: string, date: string): void;
   reset(): void;
 }
 
@@ -74,7 +76,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const demo = useMemo<Demo>(() => ({
-    ready, state, now,
+    ready, now, state: { ...state, stops: stopsFrom(state.stays, now) },
     addToBag(line) {
       update((s) => {
         const i = s.bag.findIndex((l) => lineKey(l) === lineKey(line));
@@ -87,7 +89,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     },
     placeOrder(input) {
       const s = ref.current, t = new Date();
-      const errors = validateCheckout(input, { ...s, now: t });
+      const errors = validateCheckout(input, { ...s, stops: stopsFrom(s.stays, t), now: t });
       setNow(t); // re-render against the clock the order was checked with
       if (errors.length) return { ok: false, errors };
       const subtotal = bagSubtotal(s.bag), fee = feeFor(input.fulfilment), id = s.nextOrderId;
@@ -117,21 +119,26 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
         const requests = s.requests.map((x) => (x.id === id ? { ...x, status: accept ? "accepted" as const : "declined" as const } : x));
         if (!accept) return { ...s, requests };
         const end = formatHM(Math.min(parseHM(r.start) + r.hours * 60, 23 * 60 + 59));
-        return { ...s, requests, stops: [...s.stops, { id: newId(), date: r.date, place: r.venue, start: r.start, end, visibility: "private", requestId: r.id }] };
+        const stay: Stay = { id: newId(), place: r.venue, from: r.date, to: r.date, days: [0, 1, 2, 3, 4, 5, 6], start: r.start, end, closed: [], visibility: "private", requestId: r.id };
+        return { ...s, requests, stays: [...s.stays, stay] };
       });
     },
-    addStop(stop) { update((s) => ({ ...s, stops: [...s.stops, { ...stop, id: newId() }] })); },
-    deleteStop(id) {
-      update((s) => {
-        const used = s.orders.some((o) => o.status !== "cancelled" && o.fulfilment.mode === "pickup" && o.fulfilment.stopId === id);
-        return used ? s : { ...s, stops: s.stops.filter((x) => x.id !== id) };
-      });
+    addStay(stay) { update((s) => ({ ...s, stays: [...s.stays, { ...stay, id: newId(), closed: [] }] })); },
+    deleteStay(id) {
+      update((s) => (stayInUse(s, id) ? s : { ...s, stays: s.stays.filter((x) => x.id !== id) }));
+    },
+    toggleClosed(stayId, date) {
+      update((s) => ({ ...s, stays: s.stays.map((x) => (x.id !== stayId ? x : { ...x, closed: x.closed.includes(date) ? x.closed.filter((d) => d !== date) : [...x.closed, date].sort() })) }));
     },
     reset() { update(() => freshState(new Date())); },
   }), [ready, state, now, update]);
 
   return <Ctx value={demo}>{children}</Ctx>;
 }
+
+/** Orders still counting on this stay (pickup stop ids are "<stayId>@<date>"). */
+export const stayInUse = (s: DemoState, id: string) =>
+  s.orders.some((o) => o.status !== "cancelled" && o.fulfilment.mode === "pickup" && o.fulfilment.stopId.startsWith(id + "@"));
 
 export function useDemo(): Demo {
   const d = useContext(Ctx);

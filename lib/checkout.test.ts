@@ -1,12 +1,12 @@
 import { expect, test } from "vitest";
 import type { BagLine, Order } from "./types";
 import { feeFor, validateCheckout } from "./checkout";
-import { applyTodayHours, seedStops } from "./schedule";
+import { seedStays, stopsFrom } from "./schedule";
 import { AREAS } from "./catalog";
 
 const now = new Date(2027, 0, 9, 11, 2);
-const ctx = { bag: [] as BagLine[], orders: [] as Order[], stops: applyTodayHours(seedStops(now), now), soldOut: [] as string[], paused: false, now };
-const today = ctx.stops.find((s) => s.isToday)!;
+const ctx = { bag: [] as BagLine[], orders: [] as Order[], stops: stopsFrom(seedStays(now), now), soldOut: [] as string[], paused: false, now };
+const today = ctx.stops.find((s) => s.date === "2027-01-09")!;
 const latte: BagLine = { kind: "drink", drinkId: "classic-latte", qty: 1,
   choice: { temp: "iced", size: "M", milk: "oat", sweetness: 50, toppings: ["cream-foam"] } };
 const powder: BagLine = { kind: "product", productId: "ceremonial-30", qty: 1 };

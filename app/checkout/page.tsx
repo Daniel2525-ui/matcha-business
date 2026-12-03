@@ -105,7 +105,7 @@ export default function Checkout() {
 
         {activeMode === "pickup" && (
           stops.length === 0 ? <p className="mt-4">No pickup stops this week.</p> : <>
-            <OptionGrid label="Where and when" columns={3} value={stop?.id ?? ""} onChange={(id) => { setStopId(id); setSlot(undefined); }}
+            <OptionGrid label="Where" columns={3} value={stop?.id ?? ""} onChange={(id) => { setStopId(id); setSlot(undefined); }}
               options={stops.map((s) => ({ value: s.id, label: stopLabel(s.date), sub: s.place }))} />
             {stop && drinks && (firstFree ? <>
               {isToday && (

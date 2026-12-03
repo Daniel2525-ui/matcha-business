@@ -7,8 +7,10 @@ import { dateKey, dayMonth, to12h, weekday } from "@/lib/dates";
 import { lineDetails, lineName } from "@/lib/describe";
 import { peso } from "@/lib/money";
 import { ACTION_LABEL, canCancel, isFinished, nextStatus, STATUS_LABEL } from "@/lib/rules";
-import { useDemo } from "@/lib/store";
-import type { Order, Stop } from "@/lib/types";
+import { stayInUse, useDemo } from "@/lib/store";
+import { daysLabel } from "@/lib/schedule";
+import { OptionGrid } from "@/components/OptionGrid";
+import type { Order, Stay, Stop } from "@/lib/types";
 
 const btn = "min-h-11 flex-1 rounded border border-ink px-3 text-xs font-semibold";
 const btnInk = btn + " bg-ink text-white";
@@ -124,51 +126,82 @@ export function RequestsTab() {
   );
 }
 
+const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const DAY_NAME = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const range = (st: Stay) => (st.from === st.to ? `${weekday(st.from)} ${dayMonth(st.from)} (one day)` : `${dayMonth(st.from)} – ${dayMonth(st.to)}`);
+
 export function ScheduleTab() {
-  const { state, now, addStop, deleteStop } = useDemo();
-  const [form, setForm] = useState({ date: "", place: "", start: "10:00", end: "16:00" });
-  const [error, setError] = useState("");
+  const { state, now, addStay, deleteStay, toggleClosed } = useDemo();
   const today = dateKey(now);
-  const stops = state.stops.filter((s) => s.date >= today).sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
-  const used = (id: string) => state.orders.some((o) => o.status !== "cancelled" && o.fulfilment.mode === "pickup" && o.fulfilment.stopId === id);
+  const blank = { place: "", address: "", from: "", to: "", days: [0, 1, 2, 3, 4, 5, 6], start: "10:00", end: "19:00" };
+  const [form, setForm] = useState(blank);
+  const [closing, setClosing] = useState<Record<string, string>>({});
+  const [error, setError] = useState("");
+  const stays = state.stays.filter((st) => st.to >= today).sort((a, b) => a.from.localeCompare(b.from) || a.start.localeCompare(b.start));
+  const set = (patch: Partial<typeof form>) => { setForm({ ...form, ...patch }); setError(""); };
 
   const add = () => {
-    if (!form.date || form.date < today) return setError("Pick today or a later date.");
     if (!form.place.trim()) return setError("Add the place.");
-    if (form.end <= form.start) return setError("End time must be after the start.");
-    addStop({ date: form.date, place: form.place.trim(), start: form.start, end: form.end, visibility: "public" });
-    setForm({ ...form, place: "" });
-    setError("");
+    if (!form.from || form.from < today) return setError("Pick a start date from today on.");
+    const to = form.to || form.from;
+    if (to < form.from) return setError("The last day must be on or after the first day.");
+    if (form.days.length === 0) return setError("Pick at least one open day.");
+    if (form.end <= form.start) return setError("Closing time must be after opening time.");
+    addStay({ place: form.place.trim(), address: form.address.trim() || undefined, from: form.from, to, days: form.days, start: form.start, end: form.end, visibility: "public" });
+    setForm(blank);
   };
 
   return (
     <>
-      <ul className="mt-2">
-        {stops.map((s) => (
-          <li key={s.id} className="flex items-center justify-between gap-2 border-b border-line py-3">
-            <span>
-              <b className="num">{s.date === today ? "Today" : `${weekday(s.date)} ${dayMonth(s.date)}`} · {s.place}</b>
-              <span className="num block text-soft">{to12h(s.start)} – {to12h(s.end)}</span>
-            </span>
-            <span className="flex items-center gap-3">
-              <Tag tone={s.visibility === "public" ? "ok" : "warn"}>{s.visibility === "public" ? "Public" : "Private"}</Tag>
-              {s.visibility === "public" && !used(s.id) && (
-                <button onClick={() => deleteStop(s.id)} className="min-h-11 text-xs font-semibold underline underline-offset-[3px]">Delete</button>
-              )}
-            </span>
+      <p className="mt-3 text-xs text-soft">Add a place for one day or a whole month. A one-day stop replaces the longer one that day; accepted catering events close the stand.</p>
+      <ul className="mt-1">
+        {stays.map((st) => (
+          <li key={st.id} className="border-b border-line py-3">
+            <div className="flex items-center justify-between gap-2">
+              <span>
+                <b className="num">{st.place}</b>
+                <span className="num block text-soft">{range(st)} · {st.from !== st.to && `${daysLabel(st.days)}, `}{to12h(st.start)} – {to12h(st.end)}</span>
+                {st.address && <span className="block text-soft">{st.address}</span>}
+              </span>
+              <span className="flex items-center gap-3">
+                <Tag tone={st.visibility === "public" ? "ok" : "warn"}>{st.visibility === "public" ? "Public" : "Private"}</Tag>
+                {st.visibility === "public" && !stayInUse(state, st.id) && (
+                  <button onClick={() => deleteStay(st.id)} className="min-h-11 text-xs font-semibold underline underline-offset-[3px]">Delete</button>
+                )}
+              </span>
+            </div>
+            {st.visibility === "public" && st.from !== st.to && (
+              <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                {st.closed.filter((d) => d >= today).map((d) => (
+                  <button key={d} onClick={() => toggleClosed(st.id, d)} aria-label={`Reopen ${dayMonth(d)}`}
+                    className="num rounded-[3px] bg-amber-tint px-1.5 py-1 text-amber-ink">Closed {weekday(d)} {dayMonth(d)} ×</button>
+                ))}
+                <input type="date" aria-label={`Close a day at ${st.place}`} min={today > st.from ? today : st.from} max={st.to}
+                  value={closing[st.id] ?? ""} onChange={(e) => setClosing({ ...closing, [st.id]: e.target.value })}
+                  className="min-h-9 rounded border border-line bg-white px-2" />
+                <button disabled={!closing[st.id]} onClick={() => { toggleClosed(st.id, closing[st.id]); setClosing({ ...closing, [st.id]: "" }); }}
+                  className="min-h-9 font-semibold underline underline-offset-[3px] disabled:text-soft disabled:no-underline">Close that day</button>
+              </div>
+            )}
           </li>
         ))}
       </ul>
       <section className="mt-5">
-        <h2 className="text-xs font-semibold">Add a stop</h2>
-        <Field label="Date" type="date" min={today} value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
-        <Field label="Place" placeholder="Market, park, street" value={form.place} onChange={(e) => setForm({ ...form, place: e.target.value })} />
+        <h2 className="text-xs font-semibold">Add a place</h2>
+        <Field label="Place" placeholder="Market, mall, park" value={form.place} onChange={(e) => set({ place: e.target.value })} />
+        <Field label="Address" hint="optional, for the map link" value={form.address} onChange={(e) => set({ address: e.target.value })} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Opens" type="time" step={900} value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} />
-          <Field label="Closes" type="time" step={900} value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} />
+          <Field label="First day" type="date" min={today} value={form.from} onChange={(e) => set({ from: e.target.value })} />
+          <Field label="Last day" hint="blank = one day" type="date" min={form.from || today} value={form.to} onChange={(e) => set({ to: e.target.value })} />
+        </div>
+        <OptionGrid multi label="Open on" columns={7} value={form.days} onChange={(days) => set({ days })}
+          options={WEEK.map((d) => ({ value: d, label: DAY_NAME[d].slice(0, 2) }))} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Opens" type="time" step={900} value={form.start} onChange={(e) => set({ start: e.target.value })} />
+          <Field label="Closes" type="time" step={900} value={form.end} onChange={(e) => set({ end: e.target.value })} />
         </div>
         {error && <p role="alert" className="mt-2 text-xs text-[#9b3b1c]">{error}</p>}
-        <button onClick={add} className="mt-4 min-h-11 w-full rounded bg-ink text-sm font-semibold text-white">Add stop</button>
+        <button onClick={add} className="mt-4 min-h-11 w-full rounded bg-ink text-sm font-semibold text-white">Add place</button>
       </section>
     </>
   );
