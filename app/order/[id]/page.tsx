@@ -38,7 +38,7 @@ function OrderPage() {
   const stop = f.mode === "pickup" ? state.stops.find((s) => s.id === f.stopId) : undefined;
   const where =
     f.mode === "pickup" ? `Pick up at ${stop?.place ?? "the stand"}`
-    : f.mode === "delivery" ? `Delivering to ${f.address}, ${f.barangay}`
+    : f.mode === "delivery" ? `Delivering to ${f.address}`
     : `Shipping to ${f.address}`;
   const when =
     f.mode === "pickup" && stop ? `${stop.date === dateKey(now) ? "Today" : weekday(stop.date, "long")}${f.slot ? ` at ${to12h(f.slot)}` : `, ${to12h(stop.start)} – ${to12h(stop.end)}`}`

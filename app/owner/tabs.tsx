@@ -32,7 +32,7 @@ function OrderRow({ o, stops }: { o: Order; stops: Stop[] }) {
   const f = o.fulfilment;
   const how = f.mode === "pickup"
     ? (f.slot ? `Pickup ${to12h(f.slot)}` : `Pickup ${stops.find((s) => s.id === f.stopId)?.place ?? ""}`)
-    : f.mode === "delivery" ? `Delivery · ${f.barangay}${f.pin ? ` · ${f.pin.km} km` : ""}` : "Ship";
+    : f.mode === "delivery" ? `Delivery · ${f.address}${f.pin ? ` · ${f.pin.km} km` : ""}` : "Ship";
   const next = nextStatus(o);
   const tone = o.status === "new" ? "warn" : "ok";
   return (

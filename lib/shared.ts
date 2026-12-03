@@ -68,8 +68,8 @@ function parseFulfilment(raw: unknown, shared: Shared, now: Date): Fulfilment | 
     return address === null ? null : { mode: "ship", address };
   }
   if (f.mode !== "delivery") return null;
-  const address = str(f.address, 200), barangay = str(f.barangay, 80), note = opt(f.note, 200);
-  if (address === null || barangay === null || note === null) return null;
+  const address = str(f.address, 200), note = opt(f.note, 200);
+  if (address === null || note === null) return null;
   const p = obj(f.pin), lat = num(p?.lat), lng = num(p?.lng);
   let pin;
   if (p) {
@@ -79,7 +79,7 @@ function parseFulfilment(raw: unknown, shared: Shared, now: Date): Fulfilment | 
     const stand = d.ok && d.stop.lat !== undefined && d.stop.lng !== undefined ? { lat: d.stop.lat, lng: d.stop.lng } : SETTINGS.cityCenter;
     pin = { lat, lng, km: Math.round(kmBetween({ lat, lng }, stand) * 10) / 10 };
   }
-  return { mode: "delivery", address, barangay, ...(note ? { note } : {}), ...(pin ? { pin } : {}) };
+  return { mode: "delivery", address, ...(note ? { note } : {}), ...(pin ? { pin } : {}) };
 }
 
 export function checkOrder(input: unknown, bagRaw: unknown, shared: Shared, now: Date): Result<Omit<Order, "id" | "createdAt" | "status">> {

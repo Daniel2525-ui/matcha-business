@@ -8,7 +8,6 @@ import { Field } from "@/components/Field";
 import { OptionGrid } from "@/components/OptionGrid";
 import { Tag } from "@/components/Tag";
 import { TopBar } from "@/components/TopBar";
-import { BARANGAYS } from "@/lib/catalog";
 import { feeFor, paymentsFor } from "@/lib/checkout";
 import { dateKey, formatHM, parseHM, to12h, weekday } from "@/lib/dates";
 import { peso } from "@/lib/money";
@@ -19,18 +18,21 @@ import { SETTINGS } from "@/lib/settings";
 import { useDemo } from "@/lib/store";
 import type { Fulfilment, Payment } from "@/lib/types";
 import { GcashPay } from "@/components/GcashPay";
-import { kmBetween, lookupBarangay, type Point } from "@/lib/geo";
+import { kmBetween, lookupAddress, type Point } from "@/lib/geo";
 import { PinMap } from "@/components/PinMap";
 import { Icon } from "@/components/Icon";
 
 type Mode = Fulfilment["mode"];
-type SavedAddress = Point & { barangay: string; street: string; note?: string };
+type SavedAddress = Point & { address: string; note?: string };
 const SAVED_KEY = "matcha-address"; // kept apart from the demo data so it survives the daily reset, like a saved address in Grab
 
 function readSaved(): SavedAddress | undefined {
   try {
     const a = JSON.parse(localStorage.getItem(SAVED_KEY) ?? "null");
-    return a && typeof a.lat === "number" && typeof a.lng === "number" && typeof a.barangay === "string" ? a : undefined;
+    if (!a || typeof a.lat !== "number" || typeof a.lng !== "number") return undefined;
+    // Addresses saved before the single Address box had street and barangay apart.
+    const address = typeof a.address === "string" ? a.address : [a.street, a.barangay].filter((x) => typeof x === "string" && x).join(", ");
+    return address ? { lat: a.lat, lng: a.lng, address, note: typeof a.note === "string" ? a.note : undefined } : undefined;
   } catch { return undefined; }
 }
 const PAY_LABEL: Record<Payment, string> = { at_pickup: "Pay at pickup", cod: "Cash on delivery", ewallet: "GCash" };
@@ -47,10 +49,9 @@ export default function Checkout() {
   const [spot, setSpot] = useState<Point | undefined>(() => { const a = readSaved(); return a && { lat: a.lat, lng: a.lng }; });
   const [center, setCenter] = useState<Point>();
   const [placing, setPlacing] = useState(false);
-  const [barangay, setBarangay] = useState(() => readSaved()?.barangay ?? "");
-  const [barangayTyped, setBarangayTyped] = useState(false); // once the customer types it, the pin stops overwriting it
-  const [findingBarangay, setFindingBarangay] = useState(false);
-  const [street, setStreet] = useState(() => readSaved()?.street ?? "");
+  const [deliverTo, setDeliverTo] = useState(() => readSaved()?.address ?? "");
+  const [deliverToTyped, setDeliverToTyped] = useState(false); // once the customer types, the pin stops overwriting the address
+  const [finding, setFinding] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locNote, setLocNote] = useState("");
   const [address, setAddress] = useState("");
@@ -62,18 +63,18 @@ export default function Checkout() {
   const [errors, setErrors] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!spot || !editing || barangayTyped) return;
+    if (!spot || !editing || deliverToTyped) return;
     const ctrl = new AbortController();
-    // Wait for the map to settle, then ask OpenStreetMap which barangay the pin is in.
+    // Wait for the map to settle, then ask OpenStreetMap for the street and barangay at the pin.
     const t = setTimeout(() => {
-      setFindingBarangay(true);
-      lookupBarangay(spot, ctrl.signal)
-        .then((b) => { if (b) setBarangay(b); })
+      setFinding(true);
+      lookupAddress(spot, ctrl.signal)
+        .then((a) => { if (a) setDeliverTo(a); })
         .catch(() => {}) // offline or rate-limited: the customer can type it
-        .finally(() => { if (!ctrl.signal.aborted) setFindingBarangay(false); });
+        .finally(() => { if (!ctrl.signal.aborted) setFinding(false); });
     }, 700);
     return () => { clearTimeout(t); ctrl.abort(); };
-  }, [spot, editing, barangayTyped]);
+  }, [spot, editing, deliverToTyped]);
 
   if (!ready) return <AppShell><TopBar back title="Checkout" bag={false} /></AppShell>;
   if (state.bag.length === 0) {
@@ -108,7 +109,7 @@ export default function Checkout() {
 
   const fulfilment: Fulfilment =
     activeMode === "pickup" ? { mode: "pickup", stopId: stop?.id ?? "", slot: drinks ? chosenSlot : undefined }
-    : activeMode === "delivery" ? { mode: "delivery", address: street, barangay, note: note || undefined, pin: spot && km !== undefined ? { ...spot, km } : undefined }
+    : activeMode === "delivery" ? { mode: "delivery", address: deliverTo, note: note || undefined, pin: spot && km !== undefined ? { ...spot, km } : undefined }
     : { mode: "ship", address };
   const subtotal = bagSubtotal(state.bag), fee = feeFor(fulfilment);
 
@@ -136,7 +137,7 @@ export default function Checkout() {
     setPlacing(true);
     const r = await placeOrder({ fulfilment: f, name, phone, payment: pay, gcashRef: pay === "ewallet" ? gcashRef.trim() : undefined });
     if (r.ok && f.mode === "delivery" && spot) {
-      try { localStorage.setItem(SAVED_KEY, JSON.stringify({ ...spot, barangay: barangay.trim(), street: street.trim(), note: note.trim() || undefined })); } catch {}
+      try { localStorage.setItem(SAVED_KEY, JSON.stringify({ ...spot, address: deliverTo.trim(), note: note.trim() || undefined })); } catch {}
     }
     if (r.ok) router.push(`/order/${r.id}`);
     else { setErrors(r.errors); setPlacing(false); }
@@ -204,14 +205,15 @@ export default function Checkout() {
             <div className="mt-4 rounded border border-line bg-paper-2 p-3">
               <p className="flex justify-between text-xs font-semibold">Deliver to
                 <button type="button" onClick={() => setEditing(true)} className="font-semibold underline underline-offset-[3px]">Change</button></p>
-              <p><b>{street}</b>, {barangay}</p>
+              <p><b>{deliverTo}</b></p>
               {note && <p className="text-soft">Landmark: {note}</p>}
               {km !== undefined && (km <= SETTINGS.deliveryKm
                 ? <p className="num text-soft">{km} km from today&apos;s stand</p>
                 : <p className="num text-[#9b3b1c]">{km} km away. Today we deliver within {SETTINGS.deliveryKm} km.</p>)}
             </div>
           ) : <>
-            <p className="mt-4 mb-1.5 text-xs font-semibold">Pin your delivery spot</p>
+            <p className="mt-4 text-xs font-semibold">Pin your delivery spot</p>
+            <p className="mb-1.5 text-xs text-soft">Tap <b className="text-ink">Use my location</b> to pin where you are right now. Not home yet? Drag the map until the pin sits on your house.</p>
             <PinMap center={center ?? spot ?? stand} onMove={setSpot}>
               <button type="button" onClick={locate} disabled={locating}
                 className="flex min-h-11 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-ink shadow-[0_2px_8px_#0000002e] active:scale-[0.97] disabled:opacity-70">
@@ -219,16 +221,14 @@ export default function Checkout() {
               </button>
             </PinMap>
             <p className="mt-1.5 text-xs">
-              {km === undefined ? <span className="text-soft">Drag the map so the pin sits on your house, or tap Use my location.</span>
+              {km === undefined ? <span className="text-soft">No spot pinned yet.</span>
                 : km <= SETTINGS.deliveryKm ? <Tag>{km} km from the stand · we deliver here</Tag>
                 : <span className="text-[#9b3b1c]">That spot is {km} km away. We deliver within {SETTINGS.deliveryKm} km.</span>}
             </p>
             {locNote && <p className="mt-1 text-xs text-soft">{locNote}</p>}
-            <Field label="Barangay" list="barangays" autoComplete="off" placeholder="Filled in from the pin, or type it"
-              hint={findingBarangay ? "finding from the pin…" : barangay && !barangayTyped ? "from the pin, edit if wrong" : undefined}
-              value={barangay} onChange={(e) => { setBarangay(e.target.value); setBarangayTyped(true); }} />
-            <datalist id="barangays">{BARANGAYS.map((b) => <option key={b} value={b} />)}</datalist>
-            <Field label="House no., street, purok" placeholder="Blk 5 Lot 3, Purok 2" value={street} onChange={(e) => setStreet(e.target.value)} />
+            <Field label="Address" autoComplete="off" placeholder="House no., street, purok, barangay"
+              hint={finding ? "finding from the pin…" : deliverTo && !deliverToTyped ? "from the pin, add your house no." : undefined}
+              value={deliverTo} onChange={(e) => { setDeliverTo(e.target.value); setDeliverToTyped(true); }} />
             <Field label="Landmark for the rider" hint="optional" placeholder="Blue gate beside the sari-sari store" value={note} onChange={(e) => setNote(e.target.value)} />
           </>}
         </>}

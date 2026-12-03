@@ -23,7 +23,7 @@ test("status flows", () => {
   const prod = [{ kind: "product", productId: "ceremonial-30", qty: 1 }] as BagLine[];
   expect(statusFlow({ lines: drink, fulfilment: { mode: "pickup", stopId: "t", slot: "12:00" } })).toEqual(["new", "making", "ready", "picked_up"]);
   expect(statusFlow({ lines: prod, fulfilment: { mode: "pickup", stopId: "t" } })).toEqual(["new", "packed", "picked_up"]);
-  expect(statusFlow({ lines: drink, fulfilment: { mode: "delivery", barangay: "Libertad", address: "x" } })).toEqual(["new", "making", "out", "delivered"]);
+  expect(statusFlow({ lines: drink, fulfilment: { mode: "delivery", address: "x" } })).toEqual(["new", "making", "out", "delivered"]);
   expect(statusFlow({ lines: prod, fulfilment: { mode: "ship", address: "x" } })).toEqual(["new", "packed", "shipped"]);
 });
 test("next step and cancel", () => {

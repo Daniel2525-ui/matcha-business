@@ -51,7 +51,6 @@ export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): st
     }
     if (!f.pin) errors.push("Set your delivery spot on the map.");
     else if (f.pin.km > SETTINGS.deliveryKm) errors.push("That spot is outside our delivery area.");
-    if (!f.barangay.trim()) errors.push("Add your barangay.");
   } else if (drinks) errors.push("Shipping is for shop items only.");
 
   if (f.mode !== "pickup" && !f.address.trim()) errors.push("Add your address.");

@@ -26,16 +26,6 @@ export const PRODUCTS: Product[] = [
   { id: "culinary-250", name: "Culinary, 250 g", blurb: "For lattes and baking", price: 850, photo: img("1708573106073-e27e43ec7fda") },
 ];
 
-// Suggestions while typing; any barangay name is accepted. Check against the PSA list of all 86 before launch.
-export const BARANGAYS = [
-  "Agao Poblacion", "Ambago", "Ampayon", "Baan KM 3", "Baan Riverside Poblacion", "Bading Poblacion", "Bancasi",
-  "Buhangin Poblacion", "Dagohoy Poblacion", "Diego Silang Poblacion", "Doongan", "Golden Ribbon Poblacion",
-  "Holy Redeemer Poblacion", "Humabon Poblacion", "Imadejas Poblacion", "J.P. Rizal", "Langihan Poblacion",
-  "Lapu-Lapu Poblacion", "Leon Kilat Poblacion", "Libertad", "Limaha Poblacion", "Mahogany Poblacion",
-  "New Society Village Poblacion", "Obrero Poblacion", "Port Poyohon Poblacion", "Rajah Soliman Poblacion",
-  "San Ignacio Poblacion", "Sikatuna Poblacion", "Silongan Poblacion", "Tandang Sora", "Urduja Poblacion", "Villa Kananga",
-];
-
 export const SIZE_PRICE: Record<Size, number> = { S: 0, M: 20, L: 40 };
 export const SIZE_OZ: Record<Size, number> = { S: 12, M: 16, L: 22 };
 export const MILK_PRICE: Record<Milk, number> = { fresh: 0, oat: 20, almond: 20 };

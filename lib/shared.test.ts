@@ -47,7 +47,7 @@ test("sold-out item on the server blocks the order", () =>
   expect(checkOrder(okInput, [okLine], { ...shared, soldOut: ["classic-latte"] }, now)).toMatchObject({ ok: false }));
 
 test("server works out delivery distance from the pin, not the sent km", () => {
-  const far = { mode: "delivery", address: "Blk 5", barangay: "Libertad", pin: { lat: 9.2, lng: 125.543, km: 1 } };
+  const far = { mode: "delivery", address: "Blk 5, Libertad", pin: { lat: 9.2, lng: 125.543, km: 1 } };
   const r = checkOrder({ ...okInput, payment: "cod", fulfilment: far }, [okLine], shared, now);
   expect(r).toMatchObject({ ok: false });
   expect(!r.ok && r.errors).toContain("That spot is outside our delivery area.");

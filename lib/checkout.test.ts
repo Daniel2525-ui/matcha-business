@@ -9,7 +9,7 @@ const today = ctx.stops.find((s) => s.date === "2027-01-09")!;
 const latte: BagLine = { kind: "drink", drinkId: "classic-latte", qty: 1,
   choice: { temp: "iced", size: "M", milk: "oat", sweetness: 50, toppings: ["cream-foam"] } };
 const near = { lat: 8.96, lng: 125.543, km: 1.4 }, far = { lat: 9.02, lng: 125.543, km: 8.1 };
-const deliver = (pin?: object) => ({ mode: "delivery" as const, address: "Blk 5 Lot 3", barangay: "Libertad", pin: pin as typeof near });
+const deliver = (pin?: object) => ({ mode: "delivery" as const, address: "Blk 5 Lot 3, Libertad", pin: pin as typeof near });
 const powder: BagLine = { kind: "product", productId: "ceremonial-30", qty: 1 };
 const base = { name: "Bea", phone: "0917 123 4567" , gcashRef: "1234567890123" };
 
@@ -77,10 +77,10 @@ test("GCash needs the reference number from the payment, letters allowed", () =>
 test("pickup is for today only", () =>
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: "main@2027-01-10", slot: "11:30" } }, { ...ctx, bag: [latte] }))
     .toEqual(["We only take pickup orders for today."]));
-test("delivery by map pin: near is fine, far is refused, no pin or barangay asks for it", () => {
+test("delivery by map pin: near is fine, far is refused, no pin or address asks for it", () => {
   const go = (f: object) => validateCheckout({ ...base, payment: "cod", fulfilment: { ...deliver(near), ...f } }, { ...ctx, bag: [latte] });
   expect(go({})).toEqual([]);
   expect(go({ pin: far })).toEqual(["That spot is outside our delivery area."]);
   expect(go({ pin: undefined })).toEqual(["Set your delivery spot on the map."]);
-  expect(go({ barangay: " " })).toEqual(["Add your barangay."]);
+  expect(go({ address: " " })).toEqual(["Add your address."]);
 });
