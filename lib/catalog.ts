@@ -27,12 +27,15 @@ export const PRODUCTS: Product[] = [
 
 // Demo stand-in for maps: distance from today's stop.
 export const AREAS: Area[] = [
-  { id: "poblacion", name: "Poblacion", km: 1.2 },
-  { id: "san-isidro", name: "San Isidro", km: 2.1 },
-  { id: "mabini", name: "Mabini", km: 3.4 },
-  { id: "riverside", name: "Riverside", km: 4.8 },
-  { id: "hillcrest", name: "Hillcrest", km: 7.5 },
-  { id: "bayview", name: "Bayview", km: 9 },
+  // Butuan City barangays; distances from downtown are rough placeholders.
+  { id: "obrero", name: "Obrero", km: 1 },
+  { id: "golden-ribbon", name: "Golden Ribbon", km: 1.5 },
+  { id: "doongan", name: "Doongan", km: 3 },
+  { id: "libertad", name: "Libertad", km: 3.5 },
+  { id: "villa-kananga", name: "Villa Kananga", km: 4 },
+  { id: "baan", name: "Baan", km: 4.5 },
+  { id: "ampayon", name: "Ampayon", km: 7 },
+  { id: "bancasi", name: "Bancasi", km: 9 },
 ];
 
 export const SIZE_PRICE: Record<Size, number> = { S: 0, M: 20, L: 40 };

@@ -18,10 +18,11 @@ export interface Stay {
   id: string; place: string; address?: string; from: string; to: string;
   days: number[]; // open weekdays, 0 = Sunday
   start: string; end: string; closed: string[]; visibility: "public" | "private";
+  lat?: number; lng?: number; // the stand's map pin, for delivery distance
   requestId?: string; demoOpen?: boolean;
 }
 /** One day of a stay; built from stays, never stored. Id is "<stayId>@<date>". */
-export interface Stop { id: string; stayId: string; date: string; place: string; address?: string; start: string; end: string; visibility: "public" | "private" }
+export interface Stop { id: string; stayId: string; date: string; place: string; address?: string; lat?: number; lng?: number; start: string; end: string; visibility: "public" | "private" }
 export type Fulfilment =
   | { mode: "pickup"; stopId: string; slot?: string }
   | { mode: "delivery"; address: string; note?: string; areaId?: string; pin?: { lat: number; lng: number; km: number } }

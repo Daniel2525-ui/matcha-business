@@ -19,7 +19,7 @@ import { SETTINGS } from "@/lib/settings";
 import { useDemo } from "@/lib/store";
 import type { Fulfilment, Payment } from "@/lib/types";
 import { GcashPay } from "@/components/GcashPay";
-import { kmBetween } from "@/lib/geo";
+import { deliveryKm } from "@/lib/geo";
 import { Icon } from "@/components/Icon";
 
 type Mode = Fulfilment["mode"];
@@ -85,9 +85,8 @@ export default function Checkout() {
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         const me = { lat: coords.latitude, lng: coords.longitude };
-        // shortcut: the demo puts the stand about 2 km from the customer; the real app uses the stand's own map pin.
-        const stand = { lat: me.lat + 0.018, lng: me.lng };
-        setPin({ ...me, km: Math.round(kmBetween(me, stand) * 10) / 10 });
+        const s = delivery.ok ? delivery.stop : undefined;
+        setPin({ ...me, km: deliveryKm(me, s?.lat !== undefined && s.lng !== undefined ? { lat: s.lat, lng: s.lng } : undefined) });
         setLocating("idle");
       },
       () => { setLocating("failed"); setUseArea(true); },
@@ -190,7 +189,7 @@ export default function Checkout() {
               <button type="button" onClick={() => setUseArea(true)} className="mt-1 min-h-11 text-xs font-semibold underline underline-offset-[3px]">Or pick your area</button>
             )}
           </fieldset>
-          <Field label="House no., street, unit" placeholder="14 Acacia St., Unit 3" value={address} onChange={(e) => setAddress(e.target.value)} />
+          <Field label="House no., street, unit" placeholder="Blk 5 Lot 3, Purok 2" value={address} onChange={(e) => setAddress(e.target.value)} />
           <Field label="Landmark for the rider" hint="optional" placeholder="Blue gate beside the sari-sari store" value={note} onChange={(e) => setNote(e.target.value)} />
         </>}
 

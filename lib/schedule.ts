@@ -6,11 +6,12 @@ export function seedStays(now: Date): Stay[] {
   const today = dateKey(now), dow = now.getDay();
   const allBut = (off: number) => [0, 1, 2, 3, 4, 5, 6].filter((d) => d !== off);
   return [
-    { id: "main", place: "Poblacion Food Park", address: "Main St. corner Rizal Ave., Poblacion", from: addDays(today, -10), to: addDays(today, 20),
+    // Butuan City placeholders; pins are approximate until the owner shares the real spots.
+    { id: "main", place: "Guingona Park", address: "Downtown, Butuan City", lat: 8.9479, lng: 125.543, from: addDays(today, -10), to: addDays(today, 20),
       days: allBut((dow + 2) % 7), start: "10:00", end: "19:00", closed: [addDays(today, 5)], visibility: "public", demoOpen: true },
-    { id: "city-park", place: "City Park Market", address: "City Park, north gate", from: addDays(today, 3), to: addDays(today, 3),
+    { id: "city-park", place: "Libertad Night Market", address: "Libertad, Butuan City", lat: 8.944, lng: 125.513, from: addDays(today, 3), to: addDays(today, 3),
       days: allBut(-1), start: "09:00", end: "14:00", closed: [], visibility: "public" },
-    { id: "uptown", place: "Uptown Mall, ground floor", address: "Uptown Mall, Bonifacio Ave.", from: addDays(today, 21), to: addDays(today, 51),
+    { id: "uptown", place: "Mall pop-up, Libertad", address: "Libertad, Butuan City", lat: 8.947, lng: 125.517, from: addDays(today, 21), to: addDays(today, 51),
       days: allBut(1), start: "11:00", end: "20:00", closed: [], visibility: "public" },
     { id: "office-event", place: "Office event", from: addDays(today, 10), to: addDays(today, 10),
       days: allBut(-1), start: "14:00", end: "17:00", closed: [], visibility: "private" },
@@ -32,7 +33,7 @@ export function stopsFrom(stays: Stay[], now: Date, days = 60): Stop[] {
     const oneDay = here.filter((s) => s.visibility === "public" && s.from === s.to);
     for (const s of priv.length ? priv : oneDay.length ? oneDay : here) {
       const demo = s.demoOpen && day === today;
-      out.push({ id: `${s.id}@${day}`, stayId: s.id, date: day, place: s.place, address: s.address, visibility: s.visibility,
+      out.push({ id: `${s.id}@${day}`, stayId: s.id, date: day, place: s.place, address: s.address, lat: s.lat, lng: s.lng, visibility: s.visibility,
         start: demo ? formatHM(demoStart) : s.start, end: demo ? formatHM(demoEnd) : s.end });
     }
   }

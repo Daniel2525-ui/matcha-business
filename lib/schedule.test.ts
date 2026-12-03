@@ -11,7 +11,7 @@ test("a long stay becomes one stop per open day, with ids pointing back to it", 
   expect(stops.filter((s) => s.stayId === "main").slice(0, 2).map((s) => s.id)).toEqual(["main@2027-01-09", "main@2027-01-10"]);
 });
 test("the stay's closed weekday has no stop", () => expect(on("2027-01-11")).toEqual([]));
-test("a one-day stay replaces the long stay that day", () => expect(on("2027-01-12")).toEqual(["City Park Market"]));
+test("a one-day stay replaces the long stay that day", () => expect(on("2027-01-12")).toEqual(["Libertad Night Market"]));
 test("a closed day has no stop", () => expect(on("2027-01-14")).toEqual([]));
 test("a private event closes the stand that day", () => expect(on("2027-01-19")).toEqual(["Office event"]));
 test("covers enough days for the catering calendar (42 days)", () => {
@@ -32,7 +32,7 @@ test("other days keep the stay's own hours", () => {
 });
 test("current stay and what's coming up", () => {
   expect(currentStay(stays, now)!.id).toBe("main");
-  expect(comingUp(stays, now).map((s) => s.place)).toEqual(["City Park Market", "Uptown Mall, ground floor"]);
+  expect(comingUp(stays, now).map((s) => s.place)).toEqual(["Libertad Night Market", "Mall pop-up, Libertad"]);
 });
 test("open days read naturally", () => {
   expect(daysLabel([0, 1, 2, 3, 4, 5, 6])).toBe("Daily");
