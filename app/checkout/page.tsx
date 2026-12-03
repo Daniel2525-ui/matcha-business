@@ -28,7 +28,6 @@ export default function Checkout() {
   const router = useRouter();
   const { ready, state, now, placeOrder } = useDemo();
   const [mode, setMode] = useState<Mode>("pickup");
-  const [stopId, setStopId] = useState<string>();
   const [slot, setSlot] = useState<string>();
   const [asap, setAsap] = useState(true);
   const [areaId, setAreaId] = useState("");
@@ -58,19 +57,19 @@ export default function Checkout() {
   const activeMode: Mode = modes.includes(mode) ? mode : "pickup";
   const delivery = deliveryStatus(state.stops, now);
   const stops = upcomingPublicStops(state.stops, now);
-  // Defaults fill in only until the customer picks; a pick is never swapped silently.
-  const stop = stopId ? stops.find((s) => s.id === stopId) : stops[0];
+  const stop = stops[0]; // same-day orders: today's stop only
+  const nextOpen = state.stops.find((s) => s.visibility === "public" && s.date > dateKey(now));
+  const reopens = nextOpen ? ` We're open again ${weekday(nextOpen.date, "long")} at ${nextOpen.place}, from ${to12h(nextOpen.start)}.` : "";
   const slots = stop && drinks ? slotsFor(stop, now, state.orders) : [];
   const firstFree = slots.find((s) => !s.full)?.time;
-  const isToday = stop?.date === dateKey(now);
-  const useAsap = isToday && asap;
+  const useAsap = asap;
   const chosenSlot = useAsap ? firstFree : slot ?? firstFree;
   const area = AREAS.find((a) => a.id === areaId);
   const pays = paymentsFor(activeMode);
   const pay = pays.includes(payment) ? payment : pays[0];
 
   const fulfilment: Fulfilment =
-    activeMode === "pickup" ? { mode: "pickup", stopId: stopId ?? stop?.id ?? "", slot: drinks ? chosenSlot : undefined }
+    activeMode === "pickup" ? { mode: "pickup", stopId: stop?.id ?? "", slot: drinks ? chosenSlot : undefined }
     : activeMode === "delivery" ? { mode: "delivery", areaId, address, note: note || undefined }
     : { mode: "ship", address };
   const subtotal = bagSubtotal(state.bag), fee = feeFor(fulfilment);
@@ -83,7 +82,6 @@ export default function Checkout() {
     if (r.ok) router.push(`/order/${r.id}`);
     else setErrors(r.errors);
   };
-  const stopLabel = (date: string) => (date === dateKey(now) ? "Today" : weekday(date));
 
   return (
     <AppShell footer={
@@ -105,34 +103,39 @@ export default function Checkout() {
         </div>
         {drinks && !delivery.ok && <p className="mt-2 text-xs text-soft">{delivery.reason}</p>}
 
-        {activeMode === "pickup" && (
-          stops.length === 0 ? <p className="mt-4">No pickup stops this week.</p> : <>
-            <OptionGrid label="Where" columns={3} value={stop?.id ?? ""} onChange={(id) => { setStopId(id); setSlot(undefined); }}
-              options={stops.map((s) => ({ value: s.id, label: stopLabel(s.date), sub: s.place }))} />
-            {stop && drinks && (firstFree ? <>
-              {isToday && (
-                <fieldset className="mt-4">
-                  <legend className="mb-1 text-xs font-semibold">When</legend>
-                  <label className="flex min-h-11 items-center gap-2.5">
-                    <input type="radio" name="when" checked={asap} onChange={() => setAsap(true)} className="size-4 accent-ink" />
-                    <span>As soon as possible <span className="num text-soft">· ready around {to12h(firstFree)}</span></span>
-                  </label>
-                  <label className="flex min-h-11 items-center gap-2.5">
-                    <input type="radio" name="when" checked={!asap} onChange={() => setAsap(false)} className="size-4 accent-ink" />
-                    <span>Pick a time</span>
-                  </label>
-                </fieldset>
-              )}
-              {!useAsap && (
-                <Field as="select" label="Pickup time" hint={isToday ? `at least ${SETTINGS.prepMin} min from now` : undefined}
-                  value={chosenSlot ?? ""} onChange={(e) => setSlot(e.target.value)}>
-                  {slots.map((s) => <option key={s.time} value={s.time} disabled={s.full}>{to12h(s.time)}{s.full ? " (full)" : ""}</option>)}
-                </Field>
-              )}
-            </> : <p className="mt-4 rounded bg-amber-tint px-3 py-2 text-amber-ink">No more pickup times {stop.date === dateKey(now) ? "today" : "at this stop"}. Pick another day.</p>)}
-            {stop && !drinks && <p className="mt-2 text-xs text-soft">Pick it up any time we&apos;re there: {to12h(stop.start)} – {to12h(stop.end)}.</p>}
-          </>
-        )}
+        {activeMode === "pickup" && (!stop ? (
+          <p className="mt-4 rounded bg-amber-tint px-3 py-2 text-amber-ink">We&apos;re not open today.{reopens}{!drinks && " Or choose Ship by courier."}</p>
+        ) : <>
+          <div className="mt-4 flex justify-between gap-3">
+            <span>
+              <span className="block text-xs font-semibold">Pick up today at</span>
+              <b>{stop.place}</b>
+              {stop.address && <span className="block text-soft">{stop.address}</span>}
+            </span>
+            <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stop.address ?? stop.place)}`} target="_blank" rel="noreferrer"
+              className="flex-none font-semibold underline underline-offset-[3px]">Map</a>
+          </div>
+          {drinks && (firstFree ? <>
+            <fieldset className="mt-4">
+              <legend className="mb-1 text-xs font-semibold">When</legend>
+              <label className="flex min-h-11 items-center gap-2.5">
+                <input type="radio" name="when" checked={asap} onChange={() => setAsap(true)} className="size-4 accent-ink" />
+                <span>As soon as possible <span className="num text-soft">· ready around {to12h(firstFree)}</span></span>
+              </label>
+              <label className="flex min-h-11 items-center gap-2.5">
+                <input type="radio" name="when" checked={!asap} onChange={() => setAsap(false)} className="size-4 accent-ink" />
+                <span>Later today</span>
+              </label>
+            </fieldset>
+            {!useAsap && (
+              <Field as="select" label="Pickup time" hint={`at least ${SETTINGS.prepMin} min from now`}
+                value={chosenSlot ?? ""} onChange={(e) => setSlot(e.target.value)}>
+                {slots.map((s) => <option key={s.time} value={s.time} disabled={s.full}>{to12h(s.time)}{s.full ? " (full)" : ""}</option>)}
+              </Field>
+            )}
+          </> : <p className="mt-4 rounded bg-amber-tint px-3 py-2 text-amber-ink">We&apos;ve stopped taking pickup orders for today.{reopens}</p>)}
+          {!drinks && <p className="mt-2 text-xs text-soft">Pick it up any time today until {to12h(stop.end)}.</p>}
+        </>)}
 
         {activeMode === "delivery" && delivery.ok && <>
           <p className="mt-3 text-xs text-soft">

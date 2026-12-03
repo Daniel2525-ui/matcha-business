@@ -38,7 +38,7 @@ export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): st
 
   if (f.mode === "pickup") {
     const stop = upcomingPublicStops(ctx.stops, now).find((s) => s.id === f.stopId);
-    if (!stop) errors.push("Choose a pickup stop.");
+    if (!stop) errors.push(ctx.stops.some((s) => s.id === f.stopId) ? "We only take pickup orders for today." : "Choose a pickup stop.");
     else if (drinks) {
       const slot = slotsFor(stop, now, ctx.orders).find((s) => s.time === f.slot);
       if (!slot) errors.push(isScheduledTime(stop, f.slot) ? "That time has passed. Pick another." : "Choose a pickup time.");

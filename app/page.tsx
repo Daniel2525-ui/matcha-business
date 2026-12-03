@@ -58,7 +58,7 @@ export default function Home() {
           </div>
         )}
 
-        <ButtonLink href="/menu" className="mt-3.5">Order ahead</ButtonLink>
+        <ButtonLink href="/menu" className="mt-3.5">Order now</ButtonLink>
         <div className="mt-2.5 flex justify-between">
           <Link href="/catering" className="py-2 font-semibold underline underline-offset-[3px]">Book us for an event</Link>
           <Link href="/shop" className="py-2 font-semibold underline underline-offset-[3px]">Shop powder</Link>

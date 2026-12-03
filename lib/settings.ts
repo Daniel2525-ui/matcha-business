@@ -10,6 +10,6 @@ export const SETTINGS = {
   deliveryCutoffMin: 30,
   shipFee: 120,
   cateringNoticeDays: 7,
-  pickupWindowDays: 7,
+  pickupWindowDays: 1, // customers order the same day, so pickup is today only
   firstOrderId: 1001,
 } as const;

@@ -73,3 +73,6 @@ test("GCash needs the 13-digit reference number from the payment", () => {
   expect(validateCheckout({ ...base, gcashRef: "1234 567 890123", payment: "ewallet", fulfilment: ship }, { ...ctx, bag: [powder] })).toEqual([]);
   expect(validateCheckout({ ...base, gcashRef: "", payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte] })).toEqual([]);
 });
+test("pickup is for today only", () =>
+  expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: "main@2027-01-10", slot: "11:30" } }, { ...ctx, bag: [latte] }))
+    .toEqual(["We only take pickup orders for today."]));

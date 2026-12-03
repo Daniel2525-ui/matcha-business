@@ -62,5 +62,5 @@ test("slot with 4 live orders is full; cancelled ones don't count", () => {
   expect(slotsFor(stop, now, [o("new"), o("new"), o("new"), o("new")]).find((x) => x.time === "10:15")!.full).toBe(true);
 });
 test("upcoming public stops exclude private and far-off stops", () => {
-  expect(upcomingPublicStops(stops, now).map((x) => x.date)).toEqual(["2027-01-09", "2027-01-10", "2027-01-12", "2027-01-13", "2027-01-15"]);
+  expect(upcomingPublicStops(stops, now).map((x) => x.date)).toEqual(["2027-01-09"]); // same-day orders only
 });
