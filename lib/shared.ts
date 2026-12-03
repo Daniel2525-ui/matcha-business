@@ -128,3 +128,7 @@ export function checkStay(raw: unknown, now: Date): Result<Omit<Stay, "id" | "cl
 }
 
 export const isCatalogId = (id: unknown) => typeof id === "string" && (DRINKS.some((d) => d.id === id) || !!findProduct(id) || !!findTopping(id));
+
+/** Orders still counting on this stay (pickup stop ids are "<stayId>@<date>"). */
+export const stayInUse = (s: { orders: Order[] }, id: string) =>
+  s.orders.some((o) => o.status !== "cancelled" && o.fulfilment.mode === "pickup" && o.fulfilment.stopId.startsWith(id + "@"));
