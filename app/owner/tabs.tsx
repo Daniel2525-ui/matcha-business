@@ -2,16 +2,37 @@
 import { useState } from "react";
 import { Field } from "@/components/Field";
 import { Tag } from "@/components/Tag";
-import { DRINKS, PRODUCTS, TOPPINGS } from "@/lib/catalog";
+import { DRINKS, findTopping, PRODUCTS, SIZE_OZ, TOPPINGS } from "@/lib/catalog";
+import { linePrice } from "@/lib/pricing";
 import { dateKey, dayMonth, to12h, weekday } from "@/lib/dates";
-import { lineDetails, lineName } from "@/lib/describe";
+import { lineName } from "@/lib/describe";
 import { mapsLink } from "@/lib/geo";
 import { peso } from "@/lib/money";
 import { ACTION_LABEL, canCancel, isFinished, nextStatus, STATUS_LABEL } from "@/lib/rules";
 import { stayInUse, useDemo } from "@/lib/store";
 import { daysLabel } from "@/lib/schedule";
 import { OptionGrid } from "@/components/OptionGrid";
-import type { Order, Stay, Stop } from "@/lib/types";
+import type { BagLine, Order, Stay, Stop } from "@/lib/types";
+
+const SIZE_NAME = { S: "Small", M: "Medium", L: "Large" } as const;
+const PAY_NAME = { ewallet: "GCash", cod: "Cash on delivery", at_pickup: "Pay at pickup" } as const;
+
+/** One labeled row of an order card. */
+const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <><dt className="text-soft">{label}</dt><dd className="min-w-0">{children}</dd></>
+);
+
+function ItemLines({ l }: { l: BagLine }) {
+  if (l.kind === "product") return <span className="block text-soft">Matcha powder</span>;
+  const c = l.choice;
+  return (
+    <span className="block text-soft">
+      {c.temp === "hot" ? "Hot" : "Iced"} · {SIZE_NAME[c.size]} {SIZE_OZ[c.size]} oz{c.milk && ` · ${c.milk[0].toUpperCase() + c.milk.slice(1)} milk`}
+      <span className="block">Sweetness: <b className="font-semibold text-ink">{c.sweetness}%</b></span>
+      <span className="block">Toppings: {c.toppings.length ? <b className="font-semibold text-ink">{c.toppings.map((t) => findTopping(t)?.name ?? t).join(", ")}</b> : "none"}</span>
+    </span>
+  );
+}
 
 const btn = "min-h-11 flex-1 rounded border border-ink px-3 text-xs font-semibold";
 const btnInk = btn + " bg-ink text-white";
@@ -30,22 +51,39 @@ function OrderRow({ o, stops }: { o: Order; stops: Stop[] }) {
   const [copied, setCopied] = useState(false);
   const copy = () => navigator.clipboard?.writeText((o.gcashRef ?? "").replace(/\s/g, "")).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   const f = o.fulfilment;
-  const how = f.mode === "pickup"
-    ? (f.slot ? `Pickup ${to12h(f.slot)}` : `Pickup ${stops.find((s) => s.id === f.stopId)?.place ?? ""}`)
-    : f.mode === "delivery" ? `Delivery · ${f.address}${f.pin ? ` · ${f.pin.km} km` : ""}` : "Ship";
+  const stop = f.mode === "pickup" ? stops.find((x) => x.id === f.stopId) : undefined;
   const next = nextStatus(o);
   const tone = o.status === "new" ? "warn" : "ok";
   return (
     <li className="border-b border-line py-3">
       <div className="flex items-baseline justify-between gap-2">
-        <span className="num font-semibold">#{o.id} · {how} · {o.name}</span>
+        <span className="num text-[15px] font-semibold">Order #{o.id}</span>
         <Tag tone={tone}>{o.status === "new" ? "New" : STATUS_LABEL[o.status]}</Tag>
       </div>
-      <ul className="text-soft">
-        {o.lines.map((l, i) => <li key={i}>{l.qty > 1 && `${l.qty} × `}{lineName(l)}{l.kind === "drink" && ` — ${lineDetails(l)}`}</li>)}
-      </ul>
-      {f.mode !== "pickup" && <p className="text-soft">{f.address}{f.mode === "delivery" && f.note && ` · ${f.note}`}{f.mode === "delivery" && f.pin && <> · <a href={mapsLink(f.pin)} target="_blank" rel="noreferrer" className="font-semibold text-ink underline underline-offset-[3px]">Open in Maps</a></>}</p>}
-      <p className="num text-soft">{o.phone} · {peso(o.total)} · {o.payment === "ewallet" ? "GCash" : o.payment === "cod" ? "Cash on delivery" : "Pay at pickup"}</p>
+      <dl className="num mt-1 grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1">
+        <Row label="Customer"><b className="font-semibold">{o.name}</b></Row>
+        <Row label="Phone"><a href={`tel:${o.phone.replace(/[^\d+]/g, "")}`} className="font-semibold underline underline-offset-[3px]">{o.phone}</a></Row>
+        {f.mode === "pickup" && <Row label="Pickup">{f.slot ? <b className="font-semibold">{to12h(f.slot)}</b> : "Any time today"}{stop && ` at ${stop.place}`}</Row>}
+        {f.mode === "delivery" && <>
+          <Row label="Deliver to"><b className="font-semibold">{f.address}</b>{f.pin && <span className="text-soft"> · {f.pin.km} km</span>}
+            {f.pin && <a href={mapsLink(f.pin)} target="_blank" rel="noreferrer" className="block font-semibold underline underline-offset-[3px]">Open in Maps</a>}</Row>
+          {f.note && <Row label="Landmark">{f.note}</Row>}
+        </>}
+        {f.mode === "ship" && <Row label="Ship to"><b className="font-semibold">{f.address}</b></Row>}
+        <Row label="Order">
+          <ul className="space-y-1.5">
+            {o.lines.map((l, i) => (
+              <li key={i}>
+                <span className="flex justify-between gap-2"><b className="font-semibold">{l.qty} × {lineName(l)}</b><span>{peso(linePrice(l))}</span></span>
+                <ItemLines l={l} />
+              </li>
+            ))}
+          </ul>
+        </Row>
+        {o.fee > 0 && <Row label={f.mode === "ship" ? "Shipping" : "Delivery fee"}>{peso(o.fee)}</Row>}
+        <Row label="Payment">{PAY_NAME[o.payment]}</Row>
+        <Row label="Total"><b className="text-[15px] font-semibold">{peso(o.total)}</b></Row>
+      </dl>
       {o.payment === "ewallet" && o.status !== "cancelled" && (
         <div className={`mt-2 rounded px-3 py-2 ${o.gcashReceived ? "bg-matcha-tint text-matcha-ink" : "bg-amber-tint text-amber-ink"}`}>
           <p className="flex items-center justify-between gap-2">
