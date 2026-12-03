@@ -161,12 +161,19 @@ export function RequestsTab() {
       {list.map((r) => (
         <li key={r.id} className="border-b border-line py-3">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="num font-semibold">{weekday(r.date)} {dayMonth(r.date)} · {r.venue}</span>
+            <span className="text-[15px] font-semibold">Catering booking</span>
             <Tag tone={r.status === "pending" ? "warn" : "ok"}>{{ pending: "Request", accepted: "Accepted", declined: "Declined" }[r.status]}</Tag>
           </div>
-          <p className="num text-soft">{to12h(r.start)} – {to12h(r.end)} · {r.guests} guests · {r.payer === "host" ? "host pays (send a package price)" : "each guest pays for their own drink"}</p>
-          <p className="num text-soft">{r.name} · {r.phone}</p>
-          {r.notes && <p className="text-soft">&ldquo;{r.notes}&rdquo;</p>}
+          <dl className="num mt-1 grid grid-cols-[5.5rem_1fr] gap-x-2 gap-y-1">
+            <Row label="Customer"><b className="font-semibold">{r.name}</b></Row>
+            <Row label="Phone"><a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`} className="font-semibold underline underline-offset-[3px]">{r.phone}</a></Row>
+            <Row label="Date"><b className="font-semibold">{weekday(r.date, "long")} {dayMonth(r.date)}</b></Row>
+            <Row label="Time">{to12h(r.start)} – {to12h(r.end)}</Row>
+            <Row label="Venue"><b className="font-semibold">{r.venue}</b></Row>
+            <Row label="Guests">{r.guests}</Row>
+            <Row label="Who pays">{r.payer === "host" ? "The host (send a package price)" : "Each guest pays for their own drink"}</Row>
+            {r.notes && <Row label="Notes">{r.notes}</Row>}
+          </dl>
           {r.status === "pending" && (
             <div className="mt-2 flex gap-2">
               <button className={btnInk} onClick={() => decideRequest(r.id, true)}>Accept</button>
