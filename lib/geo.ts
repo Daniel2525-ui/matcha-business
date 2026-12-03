@@ -9,3 +9,14 @@ export function kmBetween(a: Point, b: Point): number {
 
 export const mapsLink = (p: Point) => `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
 
+
+/** OpenStreetMap puts Butuan barangays in "quarter" when the spot has one, else in "suburb". */
+export const pickBarangay = (a: Record<string, string | undefined>) => a.quarter ?? a.suburb ?? a.village ?? "";
+
+/** Barangay for a map spot via OpenStreetMap's free lookup (about 1 request a second; fine for a demo). */
+export async function lookupBarangay(p: Point, signal: AbortSignal): Promise<string> {
+  const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${p.lat}&lon=${p.lng}&zoom=18&addressdetails=1&accept-language=en`;
+  const res = await fetch(url, { signal });
+  if (!res.ok) return "";
+  return pickBarangay((await res.json()).address ?? {});
+}

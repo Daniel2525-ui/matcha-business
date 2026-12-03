@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
 import { Field } from "@/components/Field";
@@ -19,7 +19,7 @@ import { SETTINGS } from "@/lib/settings";
 import { useDemo } from "@/lib/store";
 import type { Fulfilment, Payment } from "@/lib/types";
 import { GcashPay } from "@/components/GcashPay";
-import { kmBetween, type Point } from "@/lib/geo";
+import { kmBetween, lookupBarangay, type Point } from "@/lib/geo";
 import { PinMap } from "@/components/PinMap";
 import { Icon } from "@/components/Icon";
 
@@ -47,6 +47,8 @@ export default function Checkout() {
   const [spot, setSpot] = useState<Point | undefined>(() => { const a = readSaved(); return a && { lat: a.lat, lng: a.lng }; });
   const [center, setCenter] = useState<Point>();
   const [barangay, setBarangay] = useState(() => readSaved()?.barangay ?? "");
+  const [barangayTyped, setBarangayTyped] = useState(false); // once the customer types it, the pin stops overwriting it
+  const [findingBarangay, setFindingBarangay] = useState(false);
   const [street, setStreet] = useState(() => readSaved()?.street ?? "");
   const [locating, setLocating] = useState(false);
   const [locNote, setLocNote] = useState("");
@@ -57,6 +59,20 @@ export default function Checkout() {
   const [payment, setPayment] = useState<Payment>("at_pickup");
   const [gcashRef, setGcashRef] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!spot || !editing || barangayTyped) return;
+    const ctrl = new AbortController();
+    // Wait for the map to settle, then ask OpenStreetMap which barangay the pin is in.
+    const t = setTimeout(() => {
+      setFindingBarangay(true);
+      lookupBarangay(spot, ctrl.signal)
+        .then((b) => { if (b) setBarangay(b); })
+        .catch(() => {}) // offline or rate-limited: the customer can type it
+        .finally(() => { if (!ctrl.signal.aborted) setFindingBarangay(false); });
+    }, 700);
+    return () => { clearTimeout(t); ctrl.abort(); };
+  }, [spot, editing, barangayTyped]);
 
   if (!ready) return <AppShell><TopBar back title="Checkout" bag={false} /></AppShell>;
   if (state.bag.length === 0) {
@@ -205,7 +221,9 @@ export default function Checkout() {
                 : <span className="text-[#9b3b1c]">That spot is {km} km away. We deliver within {SETTINGS.deliveryKm} km.</span>}
             </p>
             {locNote && <p className="mt-1 text-xs text-soft">{locNote}</p>}
-            <Field label="Barangay" list="barangays" autoComplete="off" placeholder="Start typing, e.g. Libertad" value={barangay} onChange={(e) => setBarangay(e.target.value)} />
+            <Field label="Barangay" list="barangays" autoComplete="off" placeholder="Filled in from the pin, or type it"
+              hint={findingBarangay ? "finding from the pin…" : barangay && !barangayTyped ? "from the pin, edit if wrong" : undefined}
+              value={barangay} onChange={(e) => { setBarangay(e.target.value); setBarangayTyped(true); }} />
             <datalist id="barangays">{BARANGAYS.map((b) => <option key={b} value={b} />)}</datalist>
             <Field label="House no., street, purok" placeholder="Blk 5 Lot 3, Purok 2" value={street} onChange={(e) => setStreet(e.target.value)} />
             <Field label="Landmark for the rider" hint="optional" placeholder="Blue gate beside the sari-sari store" value={note} onChange={(e) => setNote(e.target.value)} />
