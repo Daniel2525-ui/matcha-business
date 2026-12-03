@@ -18,6 +18,7 @@ interface Demo {
   placeOrder(input: CheckoutInput): PlaceResult;
   advanceOrder(id: number): void;
   cancelOrder(id: number): void;
+  confirmGcash(id: number): void;
   setPaused(v: boolean): void;
   toggleSoldOut(id: string): void;
   submitRequest(r: RequestInput): void;
@@ -104,6 +105,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
     },
     cancelOrder(id) {
       update((s) => ({ ...s, orders: s.orders.map((o) => (o.id === id && canCancel(o) ? { ...o, status: "cancelled" } : o)) }));
+    },
+    confirmGcash(id) {
+      update((s) => ({ ...s, orders: s.orders.map((o) => (o.id === id && o.payment === "ewallet" ? { ...o, gcashReceived: true } : o)) }));
     },
     setPaused(v) { update((s) => ({ ...s, paused: v })); },
     toggleSoldOut(id) {

@@ -26,7 +26,9 @@ function Switch({ on, onChange, label }: { on: boolean; onChange: () => void; la
 }
 
 function OrderRow({ o, stops }: { o: Order; stops: Stop[] }) {
-  const { advanceOrder, cancelOrder } = useDemo();
+  const { advanceOrder, cancelOrder, confirmGcash } = useDemo();
+  const [copied, setCopied] = useState(false);
+  const copy = () => navigator.clipboard?.writeText((o.gcashRef ?? "").replace(/\s/g, "")).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); });
   const f = o.fulfilment;
   const how = f.mode === "pickup"
     ? (f.slot ? `Pickup ${to12h(f.slot)}` : `Pickup ${stops.find((s) => s.id === f.stopId)?.place ?? ""}`)
@@ -43,7 +45,19 @@ function OrderRow({ o, stops }: { o: Order; stops: Stop[] }) {
         {o.lines.map((l, i) => <li key={i}>{l.qty > 1 && `${l.qty} × `}{lineName(l)}{l.kind === "drink" && ` — ${lineDetails(l)}`}</li>)}
       </ul>
       {f.mode !== "pickup" && <p className="text-soft">{f.address}{f.mode === "delivery" && f.note && ` · ${f.note}`}{f.mode === "delivery" && f.pin && <> · <a href={mapsLink(f.pin)} target="_blank" rel="noreferrer" className="font-semibold text-ink underline underline-offset-[3px]">Open in Maps</a></>}</p>}
-      <p className="num text-soft">{o.phone} · {peso(o.total)} · {o.payment === "ewallet" ? `GCash ref. ${o.gcashRef ?? "—"} (check in GCash)` : o.payment === "cod" ? "Cash on delivery" : "Pay at pickup"}</p>
+      <p className="num text-soft">{o.phone} · {peso(o.total)} · {o.payment === "ewallet" ? "GCash" : o.payment === "cod" ? "Cash on delivery" : "Pay at pickup"}</p>
+      {o.payment === "ewallet" && o.status !== "cancelled" && (
+        <div className={`mt-2 rounded px-3 py-2 ${o.gcashReceived ? "bg-matcha-tint text-matcha-ink" : "bg-amber-tint text-amber-ink"}`}>
+          <p className="flex items-center justify-between gap-2">
+            <b>{o.gcashReceived ? "GCash received" : "Check GCash"} · <span className="num">{peso(o.total)}</span></b>
+            {!o.gcashReceived && <button onClick={() => confirmGcash(o.id)} className="min-h-9 text-xs font-semibold underline underline-offset-[3px]">Payment received</button>}
+          </p>
+          <p className="flex items-center justify-between gap-2">
+            <span className="num">Ref. <b className="text-[15px] tracking-wide">{o.gcashRef ?? "—"}</b></span>
+            {o.gcashRef && <button onClick={copy} className="min-h-9 text-xs font-semibold underline underline-offset-[3px]">{copied ? "Copied" : "Copy"}</button>}
+          </p>
+        </div>
+      )}
       {(next || canCancel(o)) && (
         <div className="mt-2 flex gap-2">
           {next && <button className={btnInk} onClick={() => advanceOrder(o.id)}>{ACTION_LABEL[next]}</button>}

@@ -79,7 +79,7 @@ function OrderPage() {
             </li>
           ))}
           {order.fee > 0 && <li className="flex justify-between py-1"><span>{f.mode === "ship" ? "Shipping" : "Delivery"}</span><span>{peso(order.fee)}</span></li>}
-          <li className="mt-1 flex justify-between border-t border-line pt-2 font-semibold"><span>{PAY[order.payment]}{order.gcashRef && <span className="block text-xs font-normal text-soft">Ref. {order.gcashRef}</span>}</span><span>{peso(order.total)}</span></li>
+          <li className="mt-1 flex justify-between border-t border-line pt-2 font-semibold"><span>{PAY[order.payment]}{order.gcashRef && <span className="block text-xs font-normal text-soft">Ref. {order.gcashRef} · {order.gcashReceived ? "payment received" : "we're checking your payment"}</span>}</span><span>{peso(order.total)}</span></li>
         </ul>
       </div>
     </AppShell>
