@@ -1,0 +1,351 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  .m{--paper:#f3eee2;--ink:#1e1f19;--soft:#55564a;--line:#d8d0bd;--matcha:#46621f;--matcha-tint:#e3e8d3;
+     font-family:'Instrument Sans',system-ui,sans-serif;color:var(--ink)}
+  .m *{box-sizing:border-box}
+  .m .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:40px 28px;margin-top:24px}
+  .m .cap{font:600 14px/1.3 'Instrument Sans',sans-serif;margin:0 0 4px}
+  .m .capd{font-size:13px;color:var(--soft);margin:0 0 10px;max-width:34ch}
+  .m .ph{width:290px;height:700px;background:var(--paper);border:10px solid #161616;border-radius:34px;overflow:hidden;position:relative;display:flex;flex-direction:column;font-size:13px;line-height:1.45}
+  .m .scroll{flex:1;overflow:hidden}
+  .m .bar{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px}
+  .m .logo{font:600 20px/1 'Fraunces',serif;letter-spacing:-.01em}
+  .m .ico{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5}
+  .m .serif{font-family:'Fraunces',serif;font-weight:400;letter-spacing:-.015em}
+  .m .h1{font:400 30px/1.05 'Fraunces',serif;letter-spacing:-.02em;margin:0}
+  .m .h2{font:400 21px/1.15 'Fraunces',serif;letter-spacing:-.015em;margin:0}
+  .m .h3{font:600 13px/1.3 'Instrument Sans',sans-serif;margin:0}
+  .m .soft{color:var(--soft)}
+  .m .pad{padding:0 16px}
+  .m .rule{border-top:1px solid var(--line)}
+  .m .img{display:block;width:100%;object-fit:cover;background:#cfd6bd}
+  .m .btn{display:block;background:var(--matcha);color:#fff;text-align:center;padding:12px;border-radius:4px;font-weight:600;font-size:14px}
+  .m .btn.ink{background:var(--ink)}
+  .m .link{font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  .m .num{font-variant-numeric:tabular-nums}
+  .m .lbl{font-size:12px;font-weight:600;margin:14px 0 6px;display:flex;justify-content:space-between}
+  .m .lbl span{font-weight:400;color:var(--soft)}
+  .m .opts{display:grid;gap:6px}
+  .m .opt{border:1px solid var(--line);border-radius:4px;padding:8px 6px;text-align:center;font-size:12px;background:#fbf8f0}
+  .m .opt small{display:block;color:var(--soft);font-size:11px}
+  .m .opt.on{border-color:var(--ink);background:var(--ink);color:#fff}
+  .m .opt.on small{color:#cfcab9}
+  .m .opt.off{color:#8a8778;background:transparent;text-decoration:line-through}
+  .m .tabs{display:flex;border-top:1px solid var(--line);background:var(--paper);padding:8px 0 12px}
+  .m .tabs div{flex:1;text-align:center;font-size:11px;color:var(--soft);display:flex;flex-direction:column;align-items:center;gap:3px}
+  .m .tabs .on{color:var(--ink);font-weight:600}
+  .m .item{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .m .item img{width:62px;height:62px;border-radius:3px;object-fit:cover;flex:none}
+  .m .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:3px;background:var(--matcha-tint);color:#33471a;font-weight:600}
+  .m .tag.warn{background:#f1e2c6;color:#6b4513}
+  .m .field{border-bottom:1px solid var(--ink);padding:6px 0;color:var(--soft);font-size:13px}
+  .m .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);border-radius:4px;overflow:hidden}
+  .m .seg div{text-align:center;padding:9px;font-weight:600;font-size:13px}
+  .m .seg .on{background:var(--ink);color:#fff}
+  .m .sum{display:flex;justify-content:space-between;padding:4px 0}
+  .m .foot{padding:12px 16px 16px;border-top:1px solid var(--line);background:var(--paper)}
+  .m .order{padding:12px 0;border-bottom:1px solid var(--line)}
+  .m .order .row{display:flex;justify-content:space-between;align-items:baseline}
+  .m .act{display:flex;gap:8px;margin-top:8px}
+  .m .act div{flex:1;text-align:center;padding:7px;border-radius:4px;font-weight:600;font-size:12px;border:1px solid var(--ink)}
+  .m .act .p{background:var(--ink);color:#fff}
+  .m .sitemap{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:6px}
+  .m .rules{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px 32px;margin:18px 0 6px;font-size:14px;line-height:1.5}
+  .m .rules p{margin:0 0 8px}
+  .m .new{font-size:11px;font-weight:600;color:#33471a;background:#e3e8d3;padding:1px 6px;border-radius:3px;margin-left:6px}
+  .m .toggle{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:4px;margin:10px 0 4px;background:#fff}
+  .m .sw{width:34px;height:20px;border-radius:10px;background:#c9c3b2;position:relative}
+  .m .sw::after{content:"";position:absolute;width:16px;height:16px;border-radius:50%;background:#fff;top:2px;left:2px}
+  .m .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;font-size:11px}
+  .m .cal div{padding:5px 0;border-radius:3px}
+  .m .cal .x{color:#8a8778;text-decoration:line-through}
+  .m .cal .on{background:var(--ink);color:#fff}
+  .m .cal .h{color:var(--soft);font-weight:600}
+  .m .qty{display:flex;align-items:center;gap:10px;font-weight:600}
+  .m .qty span{border:1px solid var(--line);border-radius:4px;width:24px;height:24px;display:grid;place-items:center}
+  .m .add{display:inline-block;margin-top:6px;border:1px solid var(--ink);border-radius:4px;padding:4px 10px;font-weight:600;font-size:12px}
+</style>
+
+<div class="m">
+<h2>Proposed UI, round 3: every flow checked</h2>
+<p class="subtitle">Same look as round 2. This round fixes the logic: what each button does, what happens when something isn't available, and how the owner's actions show up for customers. Screens marked <span class="new">new</span> or <span class="new">changed</span> are this round's work.</p>
+
+<div class="rules">
+  <div>
+    <p><b>Ordering</b></p>
+    <p>Lattes always have milk; no-milk drinks live under "Pure matcha", so "latte with no milk" can't happen.</p>
+    <p>Hot or iced is an option on each drink, not a separate menu item.</p>
+    <p>Sold-out drinks and toppings come from the owner's Menu tab, and can't be picked.</p>
+    <p>The bag lets customers change or remove items before paying.</p>
+  </div>
+  <div>
+    <p><b>Pickup and delivery</b></p>
+    <p>Pickup is only at a public stop on the schedule: today or a coming day. Catering events are private, so they never show as pickup spots.</p>
+    <p>Times start at least 15 minutes from now (prep time) and stop when the stand closes. A slot with too many orders is struck out.</p>
+    <p>Delivery only works while the stand is open, within a set distance of today's stop. Powder-only orders ship by courier instead.</p>
+    <p>Payment choices follow the mode: "Pay at pickup" or "Cash on delivery".</p>
+  </div>
+  <div>
+    <p><b>Catering and owner</b></p>
+    <p>Dates already booked, or less than 7 days away, can't be picked. The request needs a start time and how many hours.</p>
+    <p>Accepting a request puts it on the owner's schedule and blocks that date for others.</p>
+    <p>Orders move New → Making → Ready → Done, and the customer's confirmation page shows the same status.</p>
+    <p>"Pause online orders" stops new orders when the line is too long; the menu says so.</p>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v9H4z"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 7h12l-1.5 13h-9z"/><path d="M5 7h14M12 3v4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+  <symbol id="i-tin" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="15" rx="1"/><path d="M6 10h12M8 3h8v3H8z"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></symbol>
+</svg>
+
+<div class="grid">
+
+<!-- 1 HOME -->
+<div>
+<p class="cap">1. Home</p><p class="capd">Unchanged. If the stand isn't out today, the top line says "Next stop: Sat, City Park" and "Order ahead" books a pickup for that day.</p>
+<div class="ph">
+  <div class="scroll">
+    <div style="position:relative">
+      <img class="img" style="height:300px" src="https://images.unsplash.com/photo-1717603545758-88cc454db69b?w=600&q=70&auto=format&fit=crop" alt="">
+      <div style="position:absolute;inset:0;background:linear-gradient(#0007,#0000 30%,#0000 45%,#000b)"></div>
+      <div class="bar" style="position:absolute;top:0;left:0;right:0;color:#fff"><span class="logo">Matcha&nbsp;Co.</span><svg class="ico"><use href="#i-bag"/></svg></div>
+      <div style="position:absolute;left:16px;right:16px;bottom:16px;color:#fff"><p class="h1" style="color:#fff">Whisked to order, wherever we pop up.</p></div>
+    </div>
+    <div class="pad" style="padding-top:14px">
+      <div style="display:flex;gap:8px;align-items:flex-start"><svg class="ico" style="flex:none;margin-top:2px"><use href="#i-pin"/></svg>
+        <div><div class="h3">Today at Weekend Market, Main St.</div><div class="soft num">Open until 3:00 PM</div></div></div>
+      <div style="margin:14px 0 10px" class="btn">Order ahead</div>
+      <div style="display:flex;justify-content:space-between"><span class="link">Book us for an event</span><span class="link">Shop powder</span></div>
+      <p class="h3" style="margin-top:18px">This week</p>
+      <div class="sum rule num" style="padding-top:8px"><span>Sat · City Park</span><span class="soft">10–4</span></div>
+      <div class="sum num"><span>Sun · Uptown Fair</span><span class="soft">9–2</span></div>
+    </div>
+  </div>
+  <div class="tabs"><div class="on"><svg class="ico"><use href="#i-home"/></svg>Home</div><div><svg class="ico"><use href="#i-cup"/></svg>Menu</div><div><svg class="ico"><use href="#i-cal"/></svg>Catering</div><div><svg class="ico"><use href="#i-tin"/></svg>Shop</div></div>
+</div></div>
+
+<!-- 2 MENU -->
+<div>
+<p class="cap">2. Menu <span class="new">changed</span></p><p class="capd">The separate "Hot latte" item is gone (hot/iced is now an option). No-milk drinks sit under "Pure matcha".</p>
+<div class="ph">
+  <div class="scroll">
+    <div class="bar"><span class="logo">Menu</span><svg class="ico"><use href="#i-bag"/></svg></div>
+    <div class="pad">
+      <div style="display:flex;gap:16px;border-bottom:1px solid var(--line);font-size:13px">
+        <span style="font-weight:600;border-bottom:2px solid var(--ink);padding-bottom:7px">Lattes</span><span class="soft">Pure matcha</span><span class="soft">Seasonal</span>
+      </div>
+      <div class="item"><img src="https://images.unsplash.com/photo-1749280447307-31a68eb38673?w=200&q=70&auto=format&fit=crop" alt=""><div style="flex:1"><div class="h3">Classic Matcha Latte</div><div class="soft">Ceremonial grade, hot or iced</div></div><div class="num">₱150</div></div>
+      <div class="item"><img src="https://images.unsplash.com/photo-1785711571852-8edfd71e92ef?w=200&q=70&auto=format&fit=crop" alt=""><div style="flex:1"><div class="h3">Strawberry Matcha</div><div class="soft">House strawberry purée, iced only</div></div><div class="num">₱180</div></div>
+      <div class="item"><img src="https://images.unsplash.com/photo-1766426910014-63a302fa137e?w=200&q=70&auto=format&fit=crop" alt=""><div style="flex:1"><div class="h3">Vanilla Matcha Latte</div><div class="soft">Vanilla syrup, hot or iced</div></div><div class="num">₱170</div></div>
+      <div class="item" style="opacity:.55"><img src="https://images.unsplash.com/photo-1631308491952-040f80133535?w=200&q=70&auto=format&fit=crop" alt=""><div style="flex:1"><div class="h3">Coconut Cloud</div><span class="tag warn">Sold out today</span></div><div class="num">₱190</div></div>
+    </div>
+  </div>
+  <div class="tabs"><div><svg class="ico"><use href="#i-home"/></svg>Home</div><div class="on"><svg class="ico"><use href="#i-cup"/></svg>Menu</div><div><svg class="ico"><use href="#i-cal"/></svg>Catering</div><div><svg class="ico"><use href="#i-tin"/></svg>Shop</div></div>
+</div></div>
+
+<!-- 3 DRINK -->
+<div>
+<p class="cap">3. Drink <span class="new">changed</span></p><p class="capd">Adds hot/iced. Milk no longer offers "None" on a latte. Defaults are pre-picked so "Add" always works.</p>
+<div class="ph">
+  <div class="scroll">
+    <div style="position:relative">
+      <img class="img" style="height:130px" src="https://images.unsplash.com/photo-1717398804998-ad2d48822518?w=600&q=70&auto=format&fit=crop" alt="">
+      <svg class="ico" style="position:absolute;top:10px;left:10px;color:#fff;background:#0008;border-radius:50%;padding:4px;width:28px;height:28px"><use href="#i-back"/></svg>
+    </div>
+    <div class="pad" style="padding-top:10px">
+      <p class="h2">Classic Matcha Latte</p>
+      <div class="lbl">Hot or iced</div>
+      <div class="opts" style="grid-template-columns:1fr 1fr"><div class="opt">Hot</div><div class="opt on">Iced</div></div>
+      <div class="lbl">Size</div>
+      <div class="opts" style="grid-template-columns:repeat(3,1fr)"><div class="opt">Small<small>12 oz</small></div><div class="opt on">Medium<small>16 oz · +₱20</small></div><div class="opt">Large<small>22 oz · +₱40</small></div></div>
+      <div class="lbl">Milk</div>
+      <div class="opts" style="grid-template-columns:repeat(3,1fr)"><div class="opt">Fresh</div><div class="opt on">Oat +₱20</div><div class="opt">Almond +₱20</div></div>
+      <div class="lbl">Sweetness</div>
+      <div class="opts" style="grid-template-columns:repeat(5,1fr)"><div class="opt">0%</div><div class="opt">25%</div><div class="opt on">50%</div><div class="opt">75%</div><div class="opt">100%</div></div>
+      <div class="lbl">Toppings <span>optional, any</span></div>
+      <div class="opts" style="grid-template-columns:repeat(2,1fr)"><div class="opt on">Cream foam +₱25</div><div class="opt">Boba +₱20</div><div class="opt">Red bean +₱20</div><div class="opt off">Mochi (out)</div></div>
+    </div>
+  </div>
+  <div class="foot" style="display:flex;gap:10px;align-items:center"><div class="qty"><span>−</span>1<span>+</span></div><div class="btn" style="flex:1">Add to bag · ₱215</div></div>
+</div></div>
+
+<!-- 4 BAG -->
+<div>
+<p class="cap">4. Bag <span class="new">new</span></p><p class="capd">Drinks and powder together. Change quantity, edit a drink's options, or remove it before checkout.</p>
+<div class="ph">
+  <div class="scroll">
+    <div class="bar"><svg class="ico"><use href="#i-back"/></svg><span class="h3">Your bag</span><span style="width:20px"></span></div>
+    <div class="pad">
+      <div class="item"><img src="https://images.unsplash.com/photo-1749280447307-31a68eb38673?w=200&q=70&auto=format&fit=crop" alt=""><div style="flex:1"><div class="h3">Classic Matcha Latte</div><div class="soft">Iced, M, oat, 50%, cream foam</div><div style="display:flex;gap:14px;margin-top:6px;font-size:12px"><span class="link">Edit</span><span class="link">Remove</span></div></div><div style="text-align:right"><div class="num">₱215</div><div class="qty" style="margin-top:8px;font-size:12px"><span>−</span>1<span>+</span></div></div></div>
+      <div class="item"><img src="https://images.unsplash.com/photo-1785711571852-8edfd71e92ef?w=200&q=70&auto=format&fit=crop" alt=""><div style="flex:1"><div class="h3">Strawberry Matcha</div><div class="soft">Iced, L, fresh, 25%</div><div style="display:flex;gap:14px;margin-top:6px;font-size:12px"><span class="link">Edit</span><span class="link">Remove</span></div></div><div style="text-align:right"><div class="num">₱220</div><div class="qty" style="margin-top:8px;font-size:12px"><span>−</span>1<span>+</span></div></div></div>
+      <div class="item"><img src="https://images.unsplash.com/photo-1704079698754-5e621edb610b?w=200&q=70&auto=format&fit=crop" alt=""><div style="flex:1"><div class="h3">Ceremonial Matcha, 30 g</div><div style="display:flex;gap:14px;margin-top:6px;font-size:12px"><span class="link">Remove</span></div></div><div style="text-align:right"><div class="num">₱450</div><div class="qty" style="margin-top:8px;font-size:12px"><span>−</span>1<span>+</span></div></div></div>
+      <div class="sum num" style="padding-top:12px;font-weight:600"><span>Subtotal</span><span>₱885</span></div>
+      <p class="soft" style="margin:2px 0 0;font-size:12px">Delivery fee, if any, is added at checkout.</p>
+    </div>
+  </div>
+  <div class="foot"><div class="btn">Checkout</div></div>
+</div></div>
+
+<!-- 5 CHECKOUT PICKUP -->
+<div>
+<p class="cap">5. Checkout, pickup <span class="new">changed</span></p><p class="capd">Pick the day and stop first, then a time inside its hours. Asks for a name to call out and a phone number.</p>
+<div class="ph">
+  <div class="scroll">
+    <div class="bar"><svg class="ico"><use href="#i-back"/></svg><span class="h3">Checkout</span><span style="width:20px"></span></div>
+    <div class="pad">
+      <div class="seg"><div class="on">Pickup</div><div>Delivery</div></div>
+      <div class="lbl">Where and when</div>
+      <div class="opts" style="grid-template-columns:repeat(3,1fr)"><div class="opt on">Today<small>Main St.</small></div><div class="opt">Sat<small>City Park</small></div><div class="opt">Sun<small>Uptown Fair</small></div></div>
+      <div class="lbl">Time <span>ready 15 min after ordering</span></div>
+      <div class="opts num" style="grid-template-columns:repeat(4,1fr)"><div class="opt">11:15</div><div class="opt on">11:30</div><div class="opt off">11:45</div><div class="opt">12:00</div></div>
+      <div class="lbl">Name for the order</div><div class="field" style="color:var(--ink)">Bea</div>
+      <div class="lbl">Phone</div><div class="field">In case we need to reach you</div>
+      <div class="lbl">Payment <span>demo, no charge</span></div>
+      <div class="opts" style="grid-template-columns:1fr 1fr"><div class="opt on">Pay at pickup</div><div class="opt">E-wallet</div></div>
+      <div class="sum num rule" style="margin-top:12px;padding-top:8px;font-weight:600"><span>Total</span><span>₱885</span></div>
+    </div>
+  </div>
+  <div class="foot"><div class="btn">Place order</div></div>
+</div></div>
+
+<!-- 6 CHECKOUT DELIVERY -->
+<div>
+<p class="cap">6. Checkout, delivery <span class="new">new</span></p><p class="capd">Only today, while the stand is open. Address is checked against the delivery area; the fee shows before ordering.</p>
+<div class="ph">
+  <div class="scroll">
+    <div class="bar"><svg class="ico"><use href="#i-back"/></svg><span class="h3">Checkout</span><span style="width:20px"></span></div>
+    <div class="pad">
+      <div class="seg"><div>Pickup</div><div class="on">Delivery</div></div>
+      <p class="soft" style="margin:10px 0 0;font-size:12px">Delivering today until 2:30 PM, within 5 km of Main St.</p>
+      <div class="lbl">Address</div><div class="field" style="color:var(--ink)">14 Acacia St., Unit 3B</div>
+      <div style="margin-top:6px"><span class="tag">In delivery area · 2.1 km</span></div>
+      <div class="lbl">Name and phone</div><div class="field" style="color:var(--ink)">Bea · 0917 123 4567</div>
+      <div class="lbl">Note for the rider <span>optional</span></div><div class="field">Gate code, landmark…</div>
+      <div class="lbl">Payment <span>demo, no charge</span></div>
+      <div class="opts" style="grid-template-columns:1fr 1fr"><div class="opt on">Cash on delivery</div><div class="opt">E-wallet</div></div>
+      <div class="sum num rule" style="margin-top:12px;padding-top:8px"><span>Subtotal</span><span>₱885</span></div>
+      <div class="sum num"><span>Delivery</span><span>₱60</span></div>
+      <div class="sum num" style="font-weight:600"><span>Total</span><span>₱945</span></div>
+    </div>
+  </div>
+  <div class="foot"><div class="btn">Place order</div></div>
+</div></div>
+
+<!-- 7 CONFIRMATION -->
+<div>
+<p class="cap">7. Order placed <span class="new">new</span></p><p class="capd">What the customer sees after ordering. The status updates when the owner taps Start or Ready.</p>
+<div class="ph">
+  <div class="scroll">
+    <div class="pad" style="padding-top:40px;text-align:center">
+      <svg class="ico" style="width:44px;height:44px;color:var(--matcha)"><use href="#i-check"/></svg>
+      <p class="h2" style="margin-top:8px">Order #1042 is in</p>
+      <p class="soft" style="margin:4px 0 0">Pick up at Weekend Market, Main St.<br>Today at 11:30 AM</p>
+    </div>
+    <div class="pad" style="margin-top:22px">
+      <div class="sum num rule" style="padding-top:10px"><span class="h3">Received</span><span class="soft">11:12</span></div>
+      <div class="sum"><span class="h3">Making</span><span class="tag">Now</span></div>
+      <div class="sum soft"><span>Ready for pickup</span><span></span></div>
+      <div class="sum soft"><span>Picked up</span><span></span></div>
+      <div class="lbl" style="margin-top:18px">Your order</div>
+      <div class="sum num"><span>Classic Latte, iced, M, oat</span><span>₱215</span></div>
+      <div class="sum num"><span>Strawberry Matcha, L</span><span>₱220</span></div>
+      <div class="sum num"><span>Ceremonial Matcha 30 g</span><span>₱450</span></div>
+      <div class="sum num rule" style="padding-top:6px;font-weight:600"><span>Pay at pickup</span><span>₱885</span></div>
+    </div>
+  </div>
+  <div class="foot"><div class="btn ink">Back to menu</div></div>
+</div></div>
+
+<!-- 8 CATERING -->
+<div>
+<p class="cap">8. Catering <span class="new">changed</span></p><p class="capd">Booked dates and the next 7 days are struck out. Adds start time, hours, and a guest number instead of ranges.</p>
+<div class="ph">
+  <div class="scroll">
+    <div class="pad" style="padding-top:14px">
+      <p class="h2">Bring the stand to your event</p>
+      <p class="soft" style="margin:4px 0 0">We reply within a day. Nothing is charged until we confirm.</p>
+      <div class="lbl">Date <span>January 2027</span></div>
+      <div class="cal num">
+        <div class="h">S</div><div class="h">M</div><div class="h">T</div><div class="h">W</div><div class="h">T</div><div class="h">F</div><div class="h">S</div>
+        <div class="x">10</div><div>11</div><div>12</div><div class="x">13</div><div>14</div><div>15</div><div class="on">16</div>
+        <div class="x">17</div><div>18</div><div>19</div><div>20</div><div>21</div><div>22</div><div>23</div>
+      </div>
+      <div class="opts" style="grid-template-columns:1fr 1fr;margin-top:4px">
+        <div><div class="lbl" style="margin-top:6px">Start time</div><div class="field num" style="color:var(--ink)">2:00 PM</div></div>
+        <div><div class="lbl" style="margin-top:6px">Hours</div><div class="field num" style="color:var(--ink)">3 hours</div></div>
+      </div>
+      <div class="lbl">Venue</div><div class="field">Address or venue name</div>
+      <div class="lbl">About how many guests?</div><div class="field num" style="color:var(--ink)">80</div>
+      <div class="lbl">How guests pay</div>
+      <div class="opts" style="grid-template-columns:1fr 1fr"><div class="opt">Guests buy cups</div><div class="opt on">You cover drinks</div></div>
+      <div class="lbl">Name and phone</div><div class="field">Your name · mobile number</div>
+    </div>
+  </div>
+  <div class="foot"><div class="btn">Send request</div></div>
+</div></div>
+
+<!-- 9 SHOP -->
+<div>
+<p class="cap">9. Shop <span class="new">changed</span></p><p class="capd">Each item gets an Add button. Powder-only orders ship by courier; with drinks, they come along at pickup or delivery.</p>
+<div class="ph">
+  <div class="scroll">
+    <div class="bar"><span class="logo">Shop</span><svg class="ico"><use href="#i-bag"/></svg></div>
+    <div class="pad" style="display:grid;grid-template-columns:1fr 1fr;gap:16px 10px">
+      <div><img class="img" style="height:110px;border-radius:3px" src="https://images.unsplash.com/photo-1704079698754-5e621edb610b?w=300&q=70&auto=format&fit=crop" alt=""><div class="h3" style="margin-top:6px">Ceremonial, 30 g</div><div class="soft num">₱450</div><span class="add">Add</span></div>
+      <div><img class="img" style="height:110px;border-radius:3px" src="https://images.unsplash.com/photo-1708573106073-e27e43ec7fda?w=300&q=70&auto=format&fit=crop" alt=""><div class="h3" style="margin-top:6px">Culinary, 100 g</div><div class="soft num">₱380</div><span class="add">Add</span></div>
+      <div><img class="img" style="height:110px;border-radius:3px" src="https://images.unsplash.com/photo-1763056518471-80fb54d43287?w=300&q=70&auto=format&fit=crop" alt=""><div class="h3" style="margin-top:6px">Starter kit</div><div class="soft num">Whisk, bowl, 30 g · ₱1,200</div><span class="add">Add</span></div>
+      <div style="opacity:.55"><img class="img" style="height:110px;border-radius:3px" src="https://images.unsplash.com/photo-1566373049939-704ea187ef98?w=300&q=70&auto=format&fit=crop" alt=""><div class="h3" style="margin-top:6px">Hojicha, 50 g</div><span class="tag warn">Out of stock</span></div>
+    </div>
+    <p class="soft pad" style="font-size:12px;margin-top:14px">Shipping by courier, 2–4 days. Or add drinks and get it with your order.</p>
+  </div>
+  <div class="tabs"><div><svg class="ico"><use href="#i-home"/></svg>Home</div><div><svg class="ico"><use href="#i-cup"/></svg>Menu</div><div><svg class="ico"><use href="#i-cal"/></svg>Catering</div><div class="on"><svg class="ico"><use href="#i-tin"/></svg>Shop</div></div>
+</div></div>
+
+<!-- 10 OWNER ORDERS -->
+<div>
+<p class="cap">10. Owner, orders <span class="new">changed</span></p><p class="capd">One button per step, so an order can't skip ahead. "Pause online orders" for when the line is long.</p>
+<div class="ph" style="background:#fbf8f0">
+  <div class="scroll">
+    <div class="bar"><span class="h3">Today · Main St. · 6 orders</span><span class="soft">Owner</span></div>
+    <div class="pad">
+      <div style="display:flex;gap:16px;border-bottom:1px solid var(--line);font-size:13px">
+        <span style="font-weight:600;border-bottom:2px solid var(--ink);padding-bottom:7px">Orders</span><span class="soft">Requests 1</span><span class="soft">Schedule</span><span class="soft">Menu</span>
+      </div>
+      <div class="toggle"><span class="h3">Pause online orders</span><span class="sw"></span></div>
+      <div class="order"><div class="row"><span class="h3 num">#1043 · Pickup 11:45 · Mark</span><span class="tag warn">New</span></div><div class="soft">Vanilla Latte hot M, fresh, 25%</div><div class="act"><div class="p">Start making</div><div>Cancel</div></div></div>
+      <div class="order"><div class="row"><span class="h3 num">#1042 · Pickup 11:30 · Bea</span><span class="tag">Making</span></div><div class="soft">Classic Latte iced M, oat, 50%, cream foam · Strawberry Matcha L · Ceremonial 30 g</div><div class="act"><div class="p">Mark ready</div></div></div>
+      <div class="order"><div class="row"><span class="h3 num">#1040 · Delivery · Ana</span><span class="tag">Ready</span></div><div class="soft">2 × Vanilla Latte hot S · ₱60 delivery</div><div class="act"><div class="p">Handed to rider</div></div></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- 11 OWNER SCHEDULE -->
+<div>
+<p class="cap">11. Owner, schedule <span class="new">new</span></p><p class="capd">Public stops feed the home page and pickup choices. Accepted catering shows here as private, so no pickups are offered there.</p>
+<div class="ph" style="background:#fbf8f0">
+  <div class="scroll">
+    <div class="bar"><span class="h3">Schedule</span><span class="soft">Owner</span></div>
+    <div class="pad">
+      <div style="display:flex;gap:16px;border-bottom:1px solid var(--line);font-size:13px">
+        <span class="soft">Orders</span><span class="soft">Requests 1</span><span style="font-weight:600;border-bottom:2px solid var(--ink);padding-bottom:7px">Schedule</span><span class="soft">Menu</span>
+      </div>
+      <div class="order"><div class="row"><span class="h3">Today · Weekend Market</span><span class="tag">Public</span></div><div class="soft num">Main St. · 9:00 AM – 3:00 PM</div></div>
+      <div class="order"><div class="row"><span class="h3">Sat 10 Jan · City Park</span><span class="tag">Public</span></div><div class="soft num">10:00 AM – 4:00 PM</div></div>
+      <div class="order"><div class="row"><span class="h3">Tue 13 Jan · Office event</span><span class="tag warn">Private</span></div><div class="soft num">Catering · 80 guests · 2:00–5:00 PM</div></div>
+      <div class="order"><div class="row"><span class="h3">Sat 17 Jan · Wedding</span><span class="tag warn">Private</span></div><div class="soft num">Catering · 150 guests · 4:00–8:00 PM</div></div>
+      <div class="btn ink" style="margin-top:14px">Add a stop</div>
+    </div>
+  </div>
+</div></div>
+
+</div>
+<p class="soft" style="margin-top:28px;font-size:12px">Photos from Unsplash, placeholder only. Brand, prices, sizes, delivery distance and fees are placeholders until the owner confirms them.</p>
+</div>
