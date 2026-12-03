@@ -10,7 +10,7 @@ const today = ctx.stops.find((s) => s.date === "2027-01-09")!;
 const latte: BagLine = { kind: "drink", drinkId: "classic-latte", qty: 1,
   choice: { temp: "iced", size: "M", milk: "oat", sweetness: 50, toppings: ["cream-foam"] } };
 const powder: BagLine = { kind: "product", productId: "ceremonial-30", qty: 1 };
-const base = { name: "Bea", phone: "0917 123 4567" };
+const base = { name: "Bea", phone: "0917 123 4567" , gcashRef: "1234567890123" };
 
 test("valid pickup", () =>
   expect(validateCheckout({ ...base, payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte] })).toEqual([]));
@@ -59,10 +59,17 @@ test("delivery and shipping match the bag", () => {
 test("address required", () =>
   expect(validateCheckout({ ...base, payment: "ewallet", fulfilment: { mode: "ship", address: "  " } }, { ...ctx, bag: [powder] })).toEqual(["Add your address."]));
 test("contact details", () =>
-  expect(validateCheckout({ name: " ", phone: "123", payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [powder] }))
+  expect(validateCheckout({ name: " ", phone: "123", gcashRef: "1234567890123", payment: "ewallet", fulfilment: { mode: "ship", address: "x" } }, { ...ctx, bag: [powder] }))
     .toEqual(["Add your name.", "Add a phone number we can reach."]));
 test("fees", () => {
   expect(feeFor({ mode: "delivery", areaId: "a", address: "x" })).toBe(60);
   expect(feeFor({ mode: "ship", address: "x" })).toBe(120);
   expect(feeFor({ mode: "pickup", stopId: "t" })).toBe(0);
+});
+test("GCash needs the 13-digit reference number from the payment", () => {
+  const ship = { mode: "ship", address: "x" } as const;
+  expect(validateCheckout({ ...base, gcashRef: "", payment: "ewallet", fulfilment: ship }, { ...ctx, bag: [powder] }))
+    .toEqual(["Enter the 13-digit reference number from your GCash payment."]);
+  expect(validateCheckout({ ...base, gcashRef: "1234 567 890123", payment: "ewallet", fulfilment: ship }, { ...ctx, bag: [powder] })).toEqual([]);
+  expect(validateCheckout({ ...base, gcashRef: "", payment: "at_pickup", fulfilment: { mode: "pickup", stopId: today.id, slot: "11:30" } }, { ...ctx, bag: [latte] })).toEqual([]);
 });

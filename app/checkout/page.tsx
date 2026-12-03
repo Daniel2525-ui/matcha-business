@@ -18,9 +18,10 @@ import { slotsFor, upcomingPublicStops } from "@/lib/schedule";
 import { SETTINGS } from "@/lib/settings";
 import { useDemo } from "@/lib/store";
 import type { Fulfilment, Payment } from "@/lib/types";
+import { GcashPay } from "@/components/GcashPay";
 
 type Mode = Fulfilment["mode"];
-const PAY_LABEL: Record<Payment, string> = { at_pickup: "Pay at pickup", cod: "Cash on delivery", ewallet: "E-wallet" };
+const PAY_LABEL: Record<Payment, string> = { at_pickup: "Pay at pickup", cod: "Cash on delivery", ewallet: "GCash" };
 const MODE_LABEL: Record<Mode, string> = { pickup: "Pickup", delivery: "Delivery", ship: "Ship by courier" };
 
 export default function Checkout() {
@@ -36,6 +37,7 @@ export default function Checkout() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [payment, setPayment] = useState<Payment>("at_pickup");
+  const [gcashRef, setGcashRef] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
 
   if (!ready) return <AppShell><TopBar back title="Checkout" bag={false} /></AppShell>;
@@ -77,7 +79,7 @@ export default function Checkout() {
     let f = fulfilment;
     // "As soon as possible" means the earliest slot at the moment of ordering, not when the page last ticked.
     if (f.mode === "pickup" && drinks && useAsap && stop) f = { ...f, slot: slotsFor(stop, new Date(), state.orders).find((s) => !s.full)?.time };
-    const r = placeOrder({ fulfilment: f, name, phone, payment: pay });
+    const r = placeOrder({ fulfilment: f, name, phone, payment: pay, gcashRef: pay === "ewallet" ? gcashRef.trim() : undefined });
     if (r.ok) router.push(`/order/${r.id}`);
     else setErrors(r.errors);
   };
@@ -162,6 +164,7 @@ export default function Checkout() {
           {fee > 0 && <p className="flex justify-between"><span>{activeMode === "ship" ? "Shipping" : "Delivery"}</span><span>{peso(fee)}</span></p>}
           <p className="flex justify-between font-semibold"><span>Total</span><span>{peso(subtotal + fee)}</span></p>
         </div>
+        {pay === "ewallet" && <GcashPay amount={subtotal + fee} refNo={gcashRef} onRefNo={setGcashRef} />}
       </div>
     </AppShell>
   );

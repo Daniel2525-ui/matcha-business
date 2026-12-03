@@ -14,7 +14,7 @@ import { linePrice } from "@/lib/pricing";
 import { STATUS_LABEL, statusFlow } from "@/lib/rules";
 import { useDemo } from "@/lib/store";
 
-const PAY = { at_pickup: "Pay at pickup", cod: "Cash on delivery", ewallet: "Paid by e-wallet (demo)" };
+const PAY = { at_pickup: "Pay at pickup", cod: "Cash on delivery", ewallet: "Paid with GCash" };
 
 function OrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -80,7 +80,7 @@ function OrderPage() {
             </li>
           ))}
           {order.fee > 0 && <li className="flex justify-between py-1"><span>{f.mode === "ship" ? "Shipping" : "Delivery"}</span><span>{peso(order.fee)}</span></li>}
-          <li className="mt-1 flex justify-between border-t border-line pt-2 font-semibold"><span>{PAY[order.payment]}</span><span>{peso(order.total)}</span></li>
+          <li className="mt-1 flex justify-between border-t border-line pt-2 font-semibold"><span>{PAY[order.payment]}{order.gcashRef && <span className="block text-xs font-normal text-soft">Ref. {order.gcashRef}</span>}</span><span>{peso(order.total)}</span></li>
         </ul>
       </div>
     </AppShell>

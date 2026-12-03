@@ -6,7 +6,7 @@ import { slotsFor, upcomingPublicStops } from "./schedule";
 import { SETTINGS } from "./settings";
 import type { BagLine, Fulfilment, Order, Payment, Stop } from "./types";
 
-export interface CheckoutInput { fulfilment: Fulfilment; name: string; phone: string; payment: Payment }
+export interface CheckoutInput { fulfilment: Fulfilment; name: string; phone: string; payment: Payment; gcashRef?: string }
 export interface CheckoutContext { bag: BagLine[]; orders: Order[]; stops: Stop[]; soldOut: string[]; paused: boolean; now: Date }
 
 export const feeFor = (f: Fulfilment) => (f.mode === "delivery" ? SETTINGS.deliveryFee : f.mode === "ship" ? SETTINGS.shipFee : 0);
@@ -58,5 +58,7 @@ export function validateCheckout(input: CheckoutInput, ctx: CheckoutContext): st
   if (!input.name.trim()) errors.push("Add your name.");
   if (input.phone.replace(/\D/g, "").length < 7) errors.push("Add a phone number we can reach.");
   if (!PAYMENTS[f.mode].includes(input.payment)) errors.push("Choose a payment that fits this order.");
+  else if (input.payment === "ewallet" && (input.gcashRef ?? "").replace(/\D/g, "").length !== 13)
+    errors.push("Enter the 13-digit reference number from your GCash payment.");
   return errors;
 }

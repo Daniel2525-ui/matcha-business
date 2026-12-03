@@ -42,7 +42,7 @@ function OrderRow({ o, stops }: { o: Order; stops: Stop[] }) {
         {o.lines.map((l, i) => <li key={i}>{l.qty > 1 && `${l.qty} × `}{lineName(l)}{l.kind === "drink" && ` — ${lineDetails(l)}`}</li>)}
       </ul>
       {f.mode !== "pickup" && <p className="text-soft">{f.address}{f.mode === "delivery" && f.note && ` · ${f.note}`}</p>}
-      <p className="num text-soft">{o.phone} · {peso(o.total)} · {o.payment === "ewallet" ? "Paid (demo)" : o.payment === "cod" ? "Cash on delivery" : "Pay at pickup"}</p>
+      <p className="num text-soft">{o.phone} · {peso(o.total)} · {o.payment === "ewallet" ? `GCash ref. ${o.gcashRef ?? "—"} (check in GCash)` : o.payment === "cod" ? "Cash on delivery" : "Pay at pickup"}</p>
       {(next || canCancel(o)) && (
         <div className="mt-2 flex gap-2">
           {next && <button className={btnInk} onClick={() => advanceOrder(o.id)}>{ACTION_LABEL[next]}</button>}
