@@ -42,6 +42,6 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 };
 
 export const ACTION_LABEL: Partial<Record<OrderStatus, string>> = {
-  making: "Start making", packed: "Mark packed", ready: "Mark ready", out: "Handed to rider",
-  delivered: "Mark delivered", picked_up: "Mark picked up", shipped: "Mark shipped",
+  making: "Start making", packed: "Mark as packed", ready: "Mark as ready", out: "Handed to rider",
+  delivered: "Mark as delivered", picked_up: "Mark as picked up", shipped: "Mark as shipped",
 };
