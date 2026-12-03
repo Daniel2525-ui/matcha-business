@@ -19,13 +19,13 @@ export const TOPPINGS: Topping[] = [
 ];
 
 export const PRODUCTS: Product[] = [
-  { id: "ceremonial-30", name: "Ceremonial, 30 g", price: 450, photo: img("1704079698754-5e621edb610b") },
-  { id: "culinary-100", name: "Culinary, 100 g", price: 380, photo: img("1708573106073-e27e43ec7fda") },
-  { id: "starter-kit", name: "Starter kit", blurb: "Whisk, bowl, 30 g", price: 1200, photo: img("1763056518471-80fb54d43287") },
-  { id: "hojicha-50", name: "Hojicha, 50 g", price: 320, photo: img("1566373049939-704ea187ef98") },
+  // Matcha powder only; prices are placeholders until the owner confirms them.
+  { id: "ceremonial-30", name: "Ceremonial, 30 g", blurb: "For drinking: whisk with water", price: 450, photo: img("1704079698754-5e621edb610b") },
+  { id: "ceremonial-100", name: "Ceremonial, 100 g", blurb: "For drinking: whisk with water", price: 1350, photo: img("1704079698754-5e621edb610b") },
+  { id: "culinary-100", name: "Culinary, 100 g", blurb: "For lattes and baking", price: 380, photo: img("1708573106073-e27e43ec7fda") },
+  { id: "culinary-250", name: "Culinary, 250 g", blurb: "For lattes and baking", price: 850, photo: img("1708573106073-e27e43ec7fda") },
 ];
 
-// Demo stand-in for maps: distance from today's stop.
 // Suggestions while typing; any barangay name is accepted. Check against the PSA list of all 86 before launch.
 export const BARANGAYS = [
   "Agao Poblacion", "Ambago", "Ampayon", "Baan KM 3", "Baan Riverside Poblacion", "Bading Poblacion", "Bancasi",

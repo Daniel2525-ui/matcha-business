@@ -20,7 +20,7 @@ export default function Shop() {
 
   return (
     <AppShell tabs orderBar>
-      <TopBar title="Shop" />
+      <TopBar title="Matcha powder" />
       <ul className="grid grid-cols-2 gap-x-2.5 gap-y-4 px-4">
         {PRODUCTS.map((p) => {
           const out = ready && state.soldOut.includes(p.id);
